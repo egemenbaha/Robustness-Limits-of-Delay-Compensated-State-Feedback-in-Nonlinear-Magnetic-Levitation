@@ -6,10 +6,10 @@
   <title>Maglev Lab — Feedback delay in magnetic levitation</title>
   <meta name="description" content="A reproducible, interactive study of sampled feedback, delay and state prediction in a nonlinear electromagnet model.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="verification/design.js"></script>
   <script defer src="engine.js"></script>
-  <script defer src="lab.js"></script>
+  <script defer src="lab.js?v=2"></script>
 </head>
 <body>
 <header>
@@ -24,7 +24,7 @@
   <noscript>Enable JavaScript to run the experiment. The paper is available without JavaScript.</noscript>
   <section class="intro">
     <h1>Feedback delay in magnetic levitation</h1>
-    <p>Can a 50 g steel sphere remain suspended when its position reaches the controller six milliseconds late?</p>
+    <p>Can a controller keep a 50 g steel sphere suspended using measurements that arrive six milliseconds late?</p>
   </section>
   <section class="experiment" aria-label="Simulation">
     <div class="rig">
@@ -66,6 +66,10 @@
             <path d="M-25 0h-24l-10 10h-34" stroke-width=".85"/>
             <path id="gravity" d="M0 26v28" marker-end="url(#arrow)"/>
             <text id="mg" x="9" y="49" class="math">mg</text>
+            <g id="attraction">
+              <path id="magnetic" d="M0 -25v-28" marker-end="url(#arrow)"/>
+              <text id="magLabel" x="-10" y="-35" text-anchor="end" class="math">F<tspan font-size="12" dy="4">m</tspan></text>
+            </g>
           </g>
         </g>
         <g><text x="81" y="23" class="math">i(t)</text><text x="25" y="65" class="math">u(t)</text>
@@ -107,7 +111,7 @@
     <div class="sectionline"><h2><i>3</i> Controller comparison</h2>
       <button class="download" id="export"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export CSV</button></div>
     <p class="note">Select a row to inspect the corresponding trajectory. All controllers start from the same state.</p>
-    <div class="scroll"><table><thead><tr><th>Controller</th><th>Settling time</th><th>Gap RMS error</th><th>Peak current</th><th>Coil heat</th><th>Clipped steps</th></tr></thead><tbody id="results"></tbody></table></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Controller results. Scroll horizontally for more columns."><table><thead><tr><th>Controller</th><th>Settling time</th><th>Gap RMS error</th><th>Peak current</th><th>Coil heat</th><th>Clipped steps</th></tr></thead><tbody id="results"></tbody></table></div>
     <p class="footnote">Settling requires a final interval of at least 50 ms within 10 ± 0.05 mm. A dash indicates a truncated run. The model stops outside 1–20 mm. <a href="#method">Definitions ↓</a></p>
   </section>
   <section class="stability">
@@ -124,7 +128,7 @@
     <div class="equations"><span>mẍ = mg − ki²/x²</span><span>u = Ri + d(Li)/dt</span><span>L(x) = L₀ + 2k/x</span></div>
     <details><summary>What is measured?</summary><p>The model starts at rest with a 10 mm target, 1 A current and 6 V equilibrium bias. The initial displacement shifts the ball at release. A positive offset places it farther from the magnet. Every 1 ms the controller receives a delayed reading. Until the first reading arrives, it applies 6 V.</p><p>Noise is the standard deviation of independent Gaussian position errors in micrometres. The simulation uses seed 42 for every controller. Both LQR variants also receive exact delayed velocity and current. PID uses position alone. The plots show the underlying state.</p></details>
     <details><summary>How do the controllers differ?</summary><p>The linear quadratic regulator (LQR) applies a fixed gain to the delayed state. The predictor uses the same gain after propagating the last available state through the applied voltage history. PID uses the current position error as received, its accumulated value and a filtered derivative. Fixed voltage provides the open-loop reference.</p><p>The LQR design assumes a local linear model and zero delay. No controller is retuned when a slider moves. Gains and discrete matrices are given in the paper and source files.</p></details>
-    <details><summary>How are the results calculated?</summary><p>The nonlinear model uses four Runge–Kutta steps per 1 ms hold. The gap error is summarized as the root mean square over sampled positions. Peak current includes integration substeps. Coil heat is the time integral of Ri². Clipped steps count control intervals in which the requested voltage exceeded the allowed range.</p><p>The laboratory uses illustrative parameters. The model omits current limiting, magnetic saturation and physical contact. The playback runs at 0.1× speed. The drawing is schematic.</p></details>
+    <details><summary>How are the results calculated?</summary><p>The nonlinear model uses four Runge–Kutta steps per 1 ms hold. The gap error is summarized as the root mean square over sampled positions. Peak current includes integration substeps. Coil heat is the time integral of Ri². Clipped steps count control intervals in which the requested voltage exceeded the allowed range.</p><p>The laboratory uses illustrative parameters. The model omits current limiting, magnetic saturation and physical contact. The playback runs at 0.1× speed. The drawing is schematic. The arrows indicate the directions of gravity and magnetic attraction. Their lengths do not encode force magnitude.</p></details>
     <details><summary>How does the force law compare with measurements?</summary><p>We compared the mechanical equation with <a href="https://doi.org/10.1109/TLA.2026.11488418">published recordings by Guerrero and colleagues</a> using their apparatus parameters. In one-second windows, the average acceleration discrepancy was +1.434 m/s² for a sinusoidal reference and −2.261 m/s² for steps. The discrepancy changes sign. These measurements come from a different controller and apparatus.</p><p><a href="https://github.com/egemenbaha/maglev-lab/blob/main/verification/experiment.md">Reproduce the force balance test ↗</a></p></details>
   </section>
 </main>

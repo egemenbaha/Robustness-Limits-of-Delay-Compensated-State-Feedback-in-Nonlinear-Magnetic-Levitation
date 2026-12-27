@@ -104,7 +104,7 @@ function calculate(){
 
 // A shared linear scale keeps the pointer, time scrubber and SVG traces aligned.
 function axes(container, end, dx, xlabel, ylabel, low, high, dy, height) {
-  const w=Math.max(container.clientWidth,245), left=dy===.025?63:(w<380?49:58), right=w-16;
+  const w=Math.max(container.clientWidth,245), left=dy===.025?65:60, right=w-16;
   const x = t=>left+t/end*(right-left);
   const y = v=>height-40-(v-low)/(high-low)*(height-56);
   const label=(cx,cy,text,at='middle')=>'<text x="'+cx+'" y="'+cy+'" text-anchor="'+at+'">'+text+'</text>';
@@ -167,16 +167,19 @@ function drawPoles(){
 
 // The magnet is fixed. The sphere position follows the computed gap at 4 px/mm.
 el('turns').innerHTML=Array.from({length:11},(_,n)=>'<use href="#turn" y="'+(29+n*5.36)+'"/>').join('');
+el('field').innerHTML=[1,2,3].map(n=>'<path d="M'+(146+n*3)+' 105C'+(84-10*n)+' 139 '+(73-11*n)+' 30 134 16M'+(182-n*3)+' 105C'+(244+10*n)+' 139 '+(255+11*n)+' 30 194 16"/>').join('');
 function seek(t){
   time=t>=duration?duration:Math.min(duration,Math.max(0,Math.round(t)));
   const s=time===duration?last(active):runs[active].samples[time];
   const y=106+4*s.x;
   el('sphere').setAttribute('transform','translate(164 '+(y+25)+')');
   el('ballLabel').setAttribute('y',Math.min(247,y+45));
+  // Direction markers only. Hide the force arrow at very small gaps or zero current.
+  el('attraction').setAttribute('visibility',s.x>5.5 && s.i>0.0001?'visible':'hidden');
+  el('magnetic').setAttribute('d','M0 -25v-'+Math.min(29,4*s.x-3));
   el('bar').setAttribute('d','M164 '+y+'H250');
   el('gap').setAttribute('y',(y+106)/2+5);
   el('dim').setAttribute('d','M238 107V'+(y-1));
-  el('field').innerHTML=[1,2,3].map(n=>'<path d="M'+(146+n*3)+' 105C'+(84-10*n)+' 139 '+(73-11*n)+' 30 134 16M'+(182-n*3)+' 105C'+(244+10*n)+' 139 '+(255+11*n)+' 30 194 16"/>').join('');
   el('field').style.opacity=String(Math.min(.78,.45*s.i));
   el('time').value=Math.ceil(time);fillRange(el('time'));
   el('clock').textContent=timeText(time);
