@@ -28,7 +28,7 @@ Simulated 50 g sphere, 10 mm target, 11 mm initial gap, 1 A initial current, 0�
 
 Settling requires a final interval of at least 50 ms within 0.05 mm of the target over a 500 ms run. With a fixed 6 V, the gap exits the model domain at 79.50 ms. The 5 to 6 ms transition applies to this specific gain, sample rate and linearization.
 
-The two LQR variants receive delayed position, velocity and current. PID uses position alone. With noise enabled, only the position reading is perturbed. The lab uses the same seed for all controllers. An [offline comparison using a single position sensor](verification/estimated_mpc.md) combines Kalman filtering, delay compensation and constrained model predictive control.
+The two LQR variants receive delayed position, velocity and current. PID uses position alone. With noise enabled, only the position reading is perturbed. The lab uses the same seed for all controllers. An [offline comparison using a single position sensor](verification/estimated_mpc.md) combines Kalman filtering, delay compensation and constrained model predictive control. At 6 ms and 25 µm noise, clipped LQR with the same state estimate matched the applied MPC commands within 10⁻⁹ V. Changing only the PID gains raised the settling count from 0 to 93 of the 100 paired cases.
 
 ## Mechanics and circuit
 
@@ -40,9 +40,11 @@ $$
 
 The [simulation engine](engine.js) uses current as a state. The [independent calculation](verification/reference.py) uses flux linkage and integrates the nonlinear equations with DOP853. The [design script](verification/design.py) solves the discrete Riccati equation and checks all 31 delay matrices.
 
+A [sensitivity check](verification/check.py) leaves the predictor and its 6 V bias unchanged while increasing only the plant resistance by 1%. At 6 ms delay the gap reaches 10.0574 mm at 500 ms. This agrees with the shifted equilibrium and exceeds the 0.05 mm error tolerance.
+
 ### What can the measurements establish?
 
-The [force balance study](verification/experiment.md) uses two published bench recordings from [Guerrero and colleagues](https://doi.org/10.1109/TLA.2026.11488418). With the authors' bench constants, the mean acceleration discrepancy changes sign between the two recordings. The data concern a separate physical apparatus. They cannot establish that the simulated controllers would work on that apparatus.
+The [force balance study](verification/experiment.md) uses two published bench recordings from [Guerrero and colleagues](https://doi.org/10.1109/TLA.2026.11488418). At the recorded sensor scales, the two runs yield disjoint ranges of the force coefficient needed for balance. The sign of the discrepancy depends on the assumed coefficient. The data concern a separate physical apparatus. They cannot establish that the simulated controllers would work on that apparatus.
 
 ## Reproduce the study
 

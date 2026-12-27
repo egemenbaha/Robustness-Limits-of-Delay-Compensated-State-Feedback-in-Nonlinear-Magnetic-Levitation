@@ -23,12 +23,12 @@ def state(y):
     return np.array([x, v, flux * x / (L_BASE * x + 2 * K_MAG)])
 
 
-def rhs(t, y, u):
+def rhs(t, y, u, resistance=R):
     """Evolve gap, velocity, flux linkage, copper loss and electrical work."""
     x, v, flux = y[:3]
     i_over_x = flux / (L_BASE * x + 2 * K_MAG)
     i = i_over_x * x
-    return [v, G - K_MAG * i_over_x**2 / M, u - R * i, R * i**2, u * i]
+    return [v, G - K_MAG * i_over_x**2 / M, u - resistance * i, resistance * i**2, u * i]
 
 
 def stored(y):
@@ -46,7 +46,7 @@ def predict(error, commands):
     return power @ error + response
 
 
-def run(mode, delay, offset=1.0, limit=12.0):
+def run(mode, delay, offset=1.0, limit=12.0, *, resistance=R):
     """Simulate a release from rest using ideal, delayed measurements."""
     if mode not in ("open", "lqr", "predict", "pid") or not 0 <= delay <= 30:
         raise ValueError("Invalid mode or delay")
@@ -83,7 +83,7 @@ def run(mode, delay, offset=1.0, limit=12.0):
         clipped += int(u != raw)
         # Recompute the zero-order hold using this solver's own trajectory.
         # The quarter-sample output grid matches the exit and peak tests in JS.
-        sol = solve_ivp(rhs, (0, H), y, args=(u,), method="DOP853",
+        sol = solve_ivp(rhs, (0, H), y, args=(u, resistance), method="DOP853",
                         t_eval=H * np.arange(1, 5) / 4, atol=1e-12, rtol=1e-10)
         if not sol.success:
             raise RuntimeError(sol.message)

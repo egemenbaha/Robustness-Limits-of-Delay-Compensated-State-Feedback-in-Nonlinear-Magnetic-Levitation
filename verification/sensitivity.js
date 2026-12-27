@@ -23,6 +23,7 @@ function median(values) {
 
 function cell(mode, noise) {
   const complete = [];
+  const secondHalf = [];
   const exits = [];
   let settled = 0;
   for (let seed = 0; seed < trials; seed++) {
@@ -35,11 +36,16 @@ function cell(mode, noise) {
       throw new Error('Invalid full trace for ' + JSON.stringify({ mode, noise, seed }));
     }
     complete.push(run.rms);
+    // Same 10 mm target, omitting the first 250 ms of the release.
+    const late = run.samples.filter(row => row.t >= 250);
+    secondHalf.push(1000 * Math.sqrt(late.reduce((s, row) => s + (row.x - 10) ** 2, 0) / late.length));
     if (run.settling !== null) settled++;
   }
   const rms = median(complete);
+  const lateRms = median(secondHalf);
   const value = rms === null ? 'unavailable' : rms.toFixed(8) + ' mm';
   console.log(noise + ' µm, ' + mode + ': median RMS ' + value +
+    ', 250–500 ms RMS ' + (lateRms === null ? 'unavailable' : lateRms.toFixed(5) + ' µm') +
     ', settled ' + settled + '/' + trials + ', exits ' + exits.length +
     (exits.length ? ' at seeds ' + exits.join(', ') : ''));
   return (rms === null ? '--' : rms.toFixed(3)) + ' (' + settled + ')';

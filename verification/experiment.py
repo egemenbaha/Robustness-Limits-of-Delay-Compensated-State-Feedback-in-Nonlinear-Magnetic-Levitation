@@ -15,6 +15,7 @@ from scipy.io import loadmat
 MASS = 0.068  # kg
 G = 9.79  # m/s^2
 C = 8.5e-5 / 2  # N m^2 / A^2
+ALTERNATIVE_C = 6.5308e-5 / 2  # Commented candidate in MagLevInit2.m
 HZ = 1000
 RECORDINGS = {
     "MagLevExpSinmat.mat": "8d880230076a12998ee207b7b686d4ae4acbe0a7a0c3da3d74c361a8fd9d8740",
@@ -63,6 +64,10 @@ def summarize(gap, current, trim):
           f"RMS {np.sqrt(np.mean(residual**2)):.5f} m/s²")
     q1, median, q3 = np.percentile(effective_c, [25, 50, 75])
     print(f"  median effective C {median:.5e} N m²/A² (quartiles {q1:.5e}, {q3:.5e})")
+    print(f"  effective C range {effective_c.min():.6e} to {effective_c.max():.6e} N m²/A²")
+    alternative = G - ALTERNATIVE_C * ratio / MASS - acceleration
+    print(f"  mean with alternative K_m = {2*ALTERNATIVE_C:g}: {alternative.mean():+.6f} m/s²")
+    print(f"  RMS weighted acceleration {np.sqrt(np.mean(acceleration**2)):.6f} m/s²")
 
 
 def main():

@@ -73,8 +73,27 @@ def compare(mode, delay):
     return delta
 
 
+def check_resistance_offset():
+    """Perturb only the plant. Keep the 6 V bias, nominal predictor and gain."""
+    delay, actual = 6, 1.01 * design.R
+    result = run("predict", delay, resistance=actual)
+    # At a positive-current equilibrium, gap and current scale together by 1+epsilon.
+    # Substituting six identical commands gives u = U0 + slope * epsilon.
+    power = np.linalg.matrix_power(AD, delay)
+    response = sum(np.linalg.matrix_power(AD, j) @ BD[:, 0] for j in range(delay))
+    slope = -(K[0] @ power @ Z0) / (1 + K[0] @ response)
+    epsilon = (actual * design.I0 - U0) / (slope - actual * design.I0)
+    expected = 1000 * design.X0 * (1 + epsilon)
+    gap = result["samples"][-1, 1]
+    np.testing.assert_allclose(gap, expected, rtol=0, atol=1e-6)
+    if result["exit"] or result["settling"] is not None or result["balance"] >= 1e-9:
+        raise AssertionError("Unexpected response to a 1% resistance increase")
+    print(f"PASS  R = {actual:.2f} ohm, gap at 500 ms {gap:.6f} mm, equilibrium {expected:.6f} mm")
+
+
 if __name__ == "__main__":
     design.check()
     check_matrices()
+    check_resistance_offset()
     maxima = np.max([compare(*case) for case in CASES], axis=0)
     print("Worst differences (mm, m/s, A, V):", maxima)

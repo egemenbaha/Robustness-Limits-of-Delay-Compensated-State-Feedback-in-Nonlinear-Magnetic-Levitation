@@ -1,18 +1,20 @@
 % !TeX program = xelatex
 \documentclass[11pt,a4paper]{article}
+\newcommand{\ArticleAuthor}{Egemen Baha BARUTCU}
+\author{\ArticleAuthor}
 \input{layout.tex}
 \begin{document}
 \thispagestyle{plain}
 \begin{center}
 {\LARGE\bfseries Feedback delay and state prediction\\[3pt] in magnetic levitation\par}
 \vspace{10pt}
-{\large\href{\repo}{Maglev Lab}}\\[3pt]
-{\small Numerical study \quad $\cdot$ \quad 27 December 2026}\\[6pt]
+{\large\ArticleAuthor}\\[4pt]
+{\small\href{\repo}{Maglev Lab} \quad $\cdot$ \quad Numerical study \quad $\cdot$ \quad 27 December 2026}\\[6pt]
 {\small\href{\lab}{Interactive experiment}\qquad\href{\repo/tree/main/paper}{Source and reproduction files}}
 \end{center}
 
 \begin{abstract}
-A controller can destabilize a suspended sphere by responding to an earlier position. We study this effect in a nonlinear model sampled at 1~kHz. We keep the feedback gain fixed and increase the delay in steps of one sample. Between five and six samples the dominant pole magnitude rises from 0.99447 to 1.01449. In a release from rest 1~mm below the target, the delayed regulator fails to settle within 500~ms at the longer delay. Advancing the delayed state with the known voltage history restores settling in 75~ms. A second numerical solver checks these trajectories. Two published bench recordings reveal opposite signed discrepancies in the nominal force balance of a separate apparatus. These observations limit the conclusions we can draw about hardware.
+A controller can destabilize a suspended sphere by responding to an earlier position. We study this effect in a nonlinear model sampled at 1~kHz. We keep the feedback gain fixed and increase the delay in steps of one sample. Between five and six samples the dominant pole magnitude rises from 0.99447 to 1.01449. In a release from rest 1~mm below the target, the delayed regulator fails to settle within 500~ms at the longer delay. Advancing the delayed state with the known voltage history restores settling in 75~ms. A second numerical solver checks these trajectories. Two published recordings from a separate apparatus yield disjoint ranges of the force coefficient needed to balance the measured motion. This comparison tests the force model. The controller results remain numerical.
 \end{abstract}
 
 \section{Why does one sample matter?}
@@ -135,7 +137,7 @@ At five samples, $\rho=0.994468$. The dominant mode loses half its amplitude in 
 The first unstable delay on this integer grid is $6\ms$. This result depends on the plant, gain and sampling interval. Once the voltage saturates, the linear growth estimate ceases to describe the amplitude.
 
 \heading{What the predictor changes}
-For an exact linear model with noiseless measurements, repeated substitution of the state update makes (\ref{eq:predict}) equal to the current deviation $e_n$. After the first reading, feedback therefore uses the zero-delay closed-loop matrix $F_0$. With a nonlinear plant the equality is approximate.
+For an exact linear model with noiseless measurements, repeated substitution of the state update makes (\ref{eq:predict}) equal to the current deviation $e_n$. After the first reading the closed loop follows $F_0$ while the voltage remains unsaturated. With a nonlinear plant the equality is approximate.
 
 \sect{Nonlinear response to a release}
 
@@ -172,7 +174,7 @@ At 0 and 5~ms the RMS errors of the unmodified LQR agree to three decimal places
 \sect{Noise, estimation and numerical checks}
 
 \subsection{How much information reaches the controller?}
-The browser adds independent zero-mean Gaussian errors to position. The two LQR variants receive the exact delayed velocity and current as well. PID sees only the delayed position. We hold the delay at 6~ms and use the same noise sequence for each controller within a trial. Table~3 summarizes seeds 0 through 99 at each noise level.
+The browser simulates Gaussian position noise with a seeded Box--Muller generator. Both LQR variants also receive exact delayed velocity and current. PID receives only position. At 6~ms delay, all three use the same noise sequence for each seed from 0 to 99. The counts describe these paired cases. Adjacent seeds can produce correlated initial errors.
 
 \begin{center}\small
 \begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
@@ -185,12 +187,14 @@ Position SD ($\mu$m) & LQR & Predictor & PID\\ \midrule
 \tabtext{3}{Median RMS error in mm, with the number of settled runs out of 100 in parentheses. All releases completed 500~ms. The first row repeats one deterministic case.}
 
 \medskip
-The predictor median changes from 0.265065 to 0.265344~mm across this sweep. The small change is specific to the tested noise levels, access to velocity and current, the release and the observation interval. Position noise does not represent uncertainty in the magnetic force law.
+The median predictor RMS changes from 0.265065 to 0.265344~mm across the sweep. The release transient dominates this measure. Restricting the calculation to 250--500~ms gives median errors of 2.71, 6.77 and $13.53\,\mu\mathrm m$ at noise levels of 10, 25 and $50\,\mu\mathrm m$, respectively.
 
 \subsection{A comparison with position measurements alone}
-In a separate calculation we remove velocity and current measurements from both designs. A Kalman filter corrects its estimate at the time of each arriving position reading. We then replay the known inputs to bring that estimate up to the present. A model predictive controller (MPC) plans 20 voltage commands within the drive limits, applies the first command and repeats the optimization at the next sample. The terminal penalty equals the nominal Riccati solution.
+We now give every controller only delayed position. A Kalman filter updates the state at measurement time. We replay the applied voltages to estimate the present state. Model predictive control (MPC) plans 20 voltages within the drive limits, applies the first and replans at each sample. Its terminal penalty is the nominal Riccati solution.
 
-At $25\,\mu\mathrm m$ position standard deviation, with the same 6~ms delay and release, the median gap RMS was $0.265\mm$ for estimated MPC and $0.596\mm$ for PID. In 100 paired trials, MPC settled in every run and PID in none. The comparison changes estimation, delay compensation and control together. It cannot attribute the difference to the optimizer alone. The code records the filter covariances and checks each constrained solution.
+At $25\,\mu\mathrm m$ noise and 6~ms delay, MPC settled in all 100 runs with a median RMS of $0.265\mm$. Using the same estimator, clipped LQR matched all 49,400 applied MPC decisions within $10^{-9}\,\mathrm V$. The optimization offered no measurable improvement here.
+
+The original PID settled in none of the 100 runs (median RMS $0.596\mm$). In an exploratory check, we selected gains using a separate set of seeds. Changing only $(K_p,K_d,K_i)$ to $(895,29.5,1)$ in SI units gave 93 settled runs (median RMS $0.415\mm$).
 
 \subsection{Numerical verification}
 A second implementation evolves the flux linkage $\lambda=L(x)i$ using $\dot\lambda=u-Ri$ and reconstructs $i=\lambda/L(x)$. It uses the adaptive DOP853 integrator independently on each hold interval. Its stored energy satisfies
@@ -206,7 +210,7 @@ Guerrero, González-Olvera and Ortiz-Cervantes [4,5] provide two recordings from
 Their initialization file specifies $m_b=0.068\,\mathrm{kg}$, $g_b=9.79\acc$ and $C=K_m/2=4.25\times10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$. We interpret the recorded position as a downward gap in metres, with time in seconds and current in amperes. We use the measurements from rows 1, 2 and 4 of each recording.
 
 \subsection{Estimating acceleration without differencing twice}
-At a sampling interval of 1~ms, a small position error can dominate a second difference. Over a window of length $T=1\,\mathrm s$, choose $w(t)=\sin^2(\pi t/T)$. Both $w$ and its first derivative vanish at either end. Two integrations by parts then move both derivatives onto the known function $w$.
+At 1~ms spacing, position noise can dominate a second difference. Over a window of length $T=1\,\mathrm s$, choose $w(t)=\sin^2(\pi t/T)$. Both $w$ and its first derivative vanish at either end. Integrating twice by parts moves both derivatives onto $w$.
 \begin{equation}
  A_w=\frac{\int_0^T x'' w\dd t}{\int_0^T w\dd t}
      =\frac{\int_0^T x w''\dd t}{\int_0^T w\dd t},\qquad
@@ -229,16 +233,18 @@ Steps & 20--263 & 243 & $-2.261$ & 2.293\\
 \tabtext{4}{Acceleration residuals in $\mathrm{m\,s^{-2}}$. Increasing the trim to 25~s gives means of $+1.431$ and $-2.269\acc$, respectively.}
 
 \medskip
-The discrepancy changes sign. The measured gap ranges also differ, spanning 7.479--9.439~mm and 6.879--8.148~mm. Offsets in position or current, an uncertain gap origin and omitted forces could all influence the result. The recordings do not identify the cause. The averaging suppresses fast dynamics, and neither recording tests our controller on hardware.
+The signs depend on the assumed force coefficient. Using the alternative $K_m=6.5308\times10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$ listed in a comment in [5] gives means of $+3.370$ and $+0.531\acc$. We keep both sensor scales fixed. This test cannot determine which calibration is correct.
 
 \heading{A diagnostic}
-The coefficient required to balance a given window is $C_w=m_b(g_b-A_w)/Q_w$. Its median is $4.966\times10^{-5}$ for the sinusoidal run and $3.453\times10^{-5}$ for the steps, in $\mathrm{N\,m^2\,A^{-2}}$. We inferred each value from the same observations used to compute its residual.
+The coefficient required for balance in each window is $C_w=m_b(g_b-A_w)/Q_w$. In units of $10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$, its range is 4.690--5.232 for the sinusoid and 3.267--3.624 for the steps. The ranges do not overlap. Sensor offsets and omitted forces could affect them. Averaging suppresses fast dynamics. Neither recording tests our controller on hardware.
 
 \sect{Discussion and reproducibility}
 
-A delay of one additional sample changes the local stability of the unmodified regulator in this example. The predictor reduces the RMS gap error by about $51\%$ at 6~ms by accounting for motion during that delay. Its advantage depends on knowing the delay, the input history and an adequate local model. The recordings in Section~7 show why a force coefficient should be checked over the intended range of operation.
+Increasing the delay from 5 to 6~ms destabilizes the local dynamics of the original LQR. At 6~ms the predictor reduces the RMS gap error by $51.45\%$ for the nominal release, from 0.545947 to $0.265065\mm$. This result depends on the delay, the voltage history and the accuracy of the model.
 
-The simulation omits magnetic saturation, hysteresis, current limits, heating of the resistance and contact. A run stops at the first integration substep outside the open interval from 1 to 20~mm. The model cannot determine the motion after that point. Future experiments could estimate the force law from one calibrated record and test it on a separate release.
+A small error in resistance matters. With the controller unchanged, raising only the simulated coil resistance from 6 to $6.06\,\Omega$ gives a gap of $10.0574\mm$ at 500~ms. This agrees with the shifted equilibrium and lies outside the $0.05\mm$ tolerance. A steady offset alone does not imply instability.
+
+The model omits magnetic saturation, hysteresis, current limits, heating and contact. Integration stops at the first substep outside the open interval from 1 to 20~mm.
 
 \subsection{Repeat the release}
 Open the \href{\lab}{interactive experiment}. Choose the nominal voltage limit, zero noise and a $+1\mm$ offset. Change the delay from 5 to 6~ms. Compare LQR with the predictor, then export the samples. The column \texttt{gap\_mm} contains the underlying gap.
@@ -247,7 +253,7 @@ Open the \href{\lab}{interactive experiment}. Choose the nominal voltage limit, 
 The first measurement at 6~ms describes the release state, with a gap error of $0.001\,\mathrm m$ and zero velocity and current deviations. The unmodified LQR therefore requests $6-(-4869.98847)(0.001)=10.870\,\mathrm V$. Find this voltage in the exported row at 6~ms. At that time the actual gap has already reached $11.031\mm$. Equation~(\ref{eq:predict}) explains how the predictor uses the intervening six holds.
 
 \heading{Reproduction files}
-The \href{\repo}{repository} contains the simulation, a Python reference solver and scripts for the figures and the noise sweep. The \href{\repo/blob/main/verification/experiment.md}{recording notes} identify exact input files and processing steps. The external recordings remain with their authors [5].
+The \href{\repo}{repository} includes the \href{\repo/blob/main/verification/check.py}{solver and resistance checks}, \href{\repo/blob/main/verification/estimated_mpc.md}{position-only comparisons}, noise sweep and \href{\repo/blob/main/verification/experiment.md}{protocol for the data in~[5]}.
 
 \section*{References}
 \begingroup\small\setlength{\parskip}{4pt}

@@ -1,8 +1,7 @@
 # Does one force coefficient explain both bench recordings?
 
-**The nominal force law misses the measured motion in opposite directions.**
-In the sinusoidal-reference run it predicts too much downward acceleration.
-In the step-reference run it predicts too much upward acceleration.
+**The two recordings require different force coefficients at the recorded sensor scales.**
+The direction of the acceleration discrepancy depends on which coefficient we use.
 This checks the shared mechanical equation against external observations.
 The apparatus, feedback law and electrical model differ from those in the browser.
 
@@ -70,7 +69,21 @@ boundaries. Adjacent windows share an endpoint.
 | Steps | 20–263 | 243 | −2.261 | 2.293 | 3.453 × 10⁻⁵ |
 
 Trimming 25 seconds instead gives mean residuals of +1.431 and −2.269 m/s².
-The sign reversal persists. The observed gap ranges differ (7.479–9.439 mm versus
+These values use the active force constant in the initialization script.
+
+### How sensitive is the result to calibration?
+
+With 20 s trimmed at each end, replacing only the active $K_m$ with the alternative
+6.5308 × 10⁻⁵ N m²/A² commented in [MagLevInit2.m](https://github.com/drxuno/IEEELatAm2026MagLev/blob/e9e2e4ac27d791744803e10c6aeb247f3c99007b/MagLevInit2.m)
+gives **+3.370 and +0.531 m/s²**. The sign reversal therefore depends on the assumed constant.
+We did not refit either sensor scale. This sensitivity check does not select a calibration.
+
+At those scales the effective $C$ ranges from 4.690 to 5.232 for the sinusoid and
+3.267 to 3.624 for the steps, in units of 10⁻⁵ N m²/A². These empirical ranges do
+not overlap. The RMS of the weighted acceleration is only 0.000430 and 0.000389 m/s²,
+respectively. This averaging mainly tests quasi-static force balance.
+
+The observed gap ranges differ (7.479–9.439 mm versus
 6.879–8.148 mm). Sensor offsets, current calibration, uncertainty in gap origin and
 omitted forces can all change the inferred coefficient. The recordings alone do
 not isolate their effects. The windows are correlated, and the averaging suppresses

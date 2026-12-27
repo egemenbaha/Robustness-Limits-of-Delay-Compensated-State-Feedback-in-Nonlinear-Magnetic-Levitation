@@ -47,13 +47,13 @@ def condense():
 FACTOR, TARGET = condense()
 
 
-class EstimatedMPC:
+class EstimatedLQR:
+    """Common delayed Kalman estimate, with clipped LQR as the control case."""
+
     def __init__(self):
         # The release is unknown. Predict zero deviation before the first reading.
         self.mean = np.zeros(3)
         self.cov = np.diag(np.square([.002, .01, .05]))
-        self.solves = self.active = 0
-        self.max_residual = 0.
 
     def command(self, measured, past):
         # Correct the prior at measurement time j=n-DELAY using only y[j].
@@ -68,7 +68,19 @@ class EstimatedMPC:
         current = corrected
         for voltage in past:
             current = AD @ current + BD[:, 0] * (voltage - U0)
+        return self.action(current)
 
+    def action(self, current):
+        return float(np.clip(U0 - K[0] @ current, 0., LIMIT))
+
+
+class EstimatedMPC(EstimatedLQR):
+    def __init__(self):
+        super().__init__()
+        self.solves = self.active = 0
+        self.max_residual = self.max_difference = 0.
+
+    def action(self, current):
         lo, hi = -U0, LIMIT - U0
         target = TARGET @ current
         solution = lsq_linear(FACTOR, target, bounds=(lo, hi), method="bvls", tol=1e-10)
@@ -80,11 +92,14 @@ class EstimatedMPC:
         self.max_residual = max(self.max_residual, residual)
         self.active += int(np.any(solution.active_mask))
         self.solves += 1
-        return float(U0 + plan[0])
+        applied = float(U0 + plan[0])
+        self.max_difference = max(self.max_difference, abs(applied - super().action(current)))
+        return applied
 
 
 class PositionPID:
-    def __init__(self):
+    def __init__(self, gains=(KP, KD, KI)):
+        self.gains = gains
         self.last = None
         self.integral = self.derivative = 0.
 
@@ -93,7 +108,8 @@ class PositionPID:
             self.derivative = .5 * (self.derivative + (e - self.last) / H)
         self.last = e
         candidate = self.integral + H * e
-        raw = U0 + KP * e + KD * self.derivative + KI * candidate
+        kp, kd, ki = self.gains
+        raw = U0 + kp * e + kd * self.derivative + ki * candidate
         if not ((raw > LIMIT and e > 0) or (raw < 0 and e < 0)):
             self.integral = candidate
         return float(np.clip(raw, 0., LIMIT))
@@ -135,12 +151,19 @@ def main(count):
 
     print("Paired trials, 6 ms latency, 25 µm position noise, 0–12 V")
     print("seed    PID RMS (mm)   MPC RMS (mm)   PID settle (ms)   MPC settle (ms)")
-    results = {"PID": [], "MPC": []}
-    solves, active, residual = 0, 0, 0.
+    results = {"PID": [], "MPC": [], "Estimated LQR": [], "Alternative PID": []}
+    solves, active, residual, difference = 0, 0, 0., 0.
     for seed in range(count):
         noise = position_noise(seed)
         mpc = EstimatedMPC()
         a, b = trial(PositionPID(), noise), trial(mpc, noise)
+        # Replay the entire nonlinear release with each alternative in control.
+        lqr = trial(EstimatedLQR(), noise)
+        alternative = trial(PositionPID((895., 29.5, 1.)), noise)
+        results["Estimated LQR"].append(lqr)
+        results["Alternative PID"].append(alternative)
+        difference = max(difference, mpc.max_difference)
+        np.testing.assert_allclose(lqr["states"][:, 0], b["states"][:, 0], rtol=0, atol=1e-12)
         results["PID"].append(a)
         results["MPC"].append(b)
         print(f"{seed:4}    {a['rms']:.6f}       {b['rms']:.6f}"
@@ -157,6 +180,9 @@ def main(count):
               f"settled {len(settled)}/{count}")
     print(f"{solves} successful solves, {active} with active bounds, "
           f"max projected residual {residual:.3g}")
+    print(f"Max applied voltage difference from clipped LQR at the same estimate: {difference:.3g} V")
+    if difference >= 1e-9:
+        raise AssertionError("MPC first moves differ from clipped LQR on this benchmark")
 
 
 if __name__ == "__main__":
