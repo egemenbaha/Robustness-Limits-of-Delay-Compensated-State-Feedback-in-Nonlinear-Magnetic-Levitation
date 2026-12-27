@@ -1,6 +1,6 @@
-# Robustness limits of delay-compensated state feedback in nonlinear magnetic levitation
+# Robustness Limits of Delay-Compensated State Feedback in Nonlinear Magnetic Levitation
 
-[Read the paper](https://egemenbaha.github.io/maglev-lab/paper/MaglevLab.pdf?v=3) · [Run the experiment](https://egemenbaha.github.io/maglev-lab/) · [Download all source files](https://github.com/egemenbaha/maglev-lab/archive/refs/heads/main.zip)
+[Read the paper](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/paper/MaglevLab.pdf?v=3) · [Run the experiment](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/) · [Download all source files](https://github.com/egemenbaha/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/archive/refs/heads/main.zip)
 
 This is an educational numerical study in a single-column preprint format. It has no arXiv identifier or claim of peer review.
 

@@ -1,8 +1,8 @@
-# Maglev Lab
+# Robustness Limits of Delay-Compensated State Feedback in Nonlinear Magnetic Levitation
 
-**How much feedback delay can a suspended steel sphere tolerate?** At a sampling rate of 1 kHz, one extra sample changes the local stability of a particular regulator. This interactive experiment connects that change to the motion of the sphere.
+**How much feedback delay can a suspended steel sphere tolerate?** Maglev Lab simulates the sphere at a sampling rate of 1 kHz. A single extra sample of delay can destabilize the nominal regulator. The interactive experiment shows how that change affects the motion of the sphere.
 
-[**Open the experiment**](https://egemenbaha.github.io/maglev-lab/) · [Read the paper (PDF, 15 pages)](https://egemenbaha.github.io/maglev-lab/paper/MaglevLab.pdf?v=3) · [LaTeX source](paper/) · [Numerical verification](https://github.com/egemenbaha/maglev-lab/actions/workflows/verify.yml)
+[**Open the experiment**](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/) · [Read the paper (PDF, 15 pages)](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/paper/MaglevLab.pdf?v=3) · [LaTeX source](paper/) · [Numerical verification](https://github.com/egemenbaha/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/actions/workflows/verify.yml)
 
 ![The gap oscillates with delayed state feedback. Replaying the applied voltages lets the same gain recover the 10 mm target.](paper/response.svg)
 
@@ -12,7 +12,7 @@
 
 In 12,000 independent simulated releases, both full-state controllers receive the same sensor errors, delays and drive limits. With the nominal gain fixed, replay changes the settling rate by **−1.75 percentage points at 1–5 ms** and **+6.05 points at 6–12 ms**. This depends on the specified distribution of plant and sensor errors.
 
-[Explore the four position-only controllers](https://egemenbaha.github.io/maglev-lab/?v=3#study) · [Study protocol and CSV export](verification/robustness.md) · [Numerical summary](verification/summary.json)
+[Explore the four position-only controllers](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/?v=3#study) · [Study protocol and CSV export](verification/robustness.md) · [Numerical summary](verification/summary.json)
 
 The position-only experiment evaluates PID, observer LQR, LQG and MPC with 216 configurations per family and a separate tuning set. Switch between the two tuning objectives to see how more frequent settling can coincide with more exits from the model range. These are simulation results. No hardware experiment was performed.
 
@@ -61,8 +61,8 @@ The [force balance study](verification/experiment.md) uses two published bench r
 Open `index.html` directly in a modern browser. No installation or external service is needed. For the computational checks, use Node.js 22 or newer and Python 3.13. The robustness experiment also requires a C++17 compiler on Linux or macOS.
 
 ```sh
-git clone https://github.com/egemenbaha/maglev-lab.git
-cd maglev-lab
+git clone https://github.com/egemenbaha/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation.git
+cd Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation
 node --test
 node verification/figures.js
 node verification/preview.js

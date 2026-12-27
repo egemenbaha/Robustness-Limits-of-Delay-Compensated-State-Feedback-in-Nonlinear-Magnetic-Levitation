@@ -1,6 +1,6 @@
 # Robustness experiment
 
-[Read the paper](https://egemenbaha.github.io/maglev-lab/paper/MaglevLab.pdf?v=3) · [Explore the groups](https://egemenbaha.github.io/maglev-lab/#study) · [Numerical summary](summary.json) · [Local stability maps](stability.md)
+[Read the paper](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/paper/MaglevLab.pdf?v=3) · [Explore the groups](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/#study) · [Numerical summary](summary.json) · [Local stability maps](stability.md)
 
 A controller can stabilize a displaced equilibrium and still miss a position target. This experiment separates three outcomes. **Settling** requires every gap sample from 450 through 500 ms inclusive within 10 ± 0.05 mm. **Exit** means that the gap reaches or crosses either 1 or 20 mm at an integration substep. **RMS** measures the true gap error at all 501 sample times of a completed release. Exits count as failures and have no full-record RMS.
 
