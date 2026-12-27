@@ -1,0 +1,260 @@
+% !TeX program = xelatex
+\documentclass[11pt,a4paper]{article}
+\input{layout.tex}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries Feedback delay and state prediction\\[3pt] in magnetic levitation\par}
+\vspace{10pt}
+{\large\href{\repo}{Maglev Lab}}\\[3pt]
+{\small Numerical study \quad $\cdot$ \quad 27 December 2026}\\[6pt]
+{\small\href{\lab}{Interactive experiment}\qquad\href{\repo/tree/main/paper}{Source and reproduction files}}
+\end{center}
+
+\begin{abstract}
+A controller can destabilize a suspended sphere by responding to an earlier position. We study this effect in a nonlinear model sampled at 1~kHz. We keep the feedback gain fixed and increase the delay in steps of one sample. Between five and six samples the dominant pole magnitude rises from 0.99447 to 1.01449. In a release from rest 1~mm below the target, the delayed regulator fails to settle within 500~ms at the longer delay. Advancing the delayed state with the known voltage history restores settling in 75~ms. A second numerical solver checks these trajectories. Two published bench recordings reveal opposite signed discrepancies in the nominal force balance of a separate apparatus. These observations limit the conclusions we can draw about hardware.
+\end{abstract}
+
+\section{Why does one sample matter?}
+An electromagnet above a steel sphere can balance its weight. Suppose the sphere moves slightly downward while the current stays fixed. The magnetic attraction weakens, so gravity accelerates the sphere farther downward. A controller must detect this motion and increase the current. By the time the correction takes effect, the sphere may already be moving back.
+
+\begin{center}\Apparatus\end{center}
+\figtext{1}{The gap $x$ increases downward. The magnet attracts the sphere with force of magnitude $F_m$. At sample $n$ the controller receives a measurement $y_{n-d}$ taken $d$ sampling intervals earlier. The drawing is schematic.}
+
+\medskip
+We ask when the equilibrium loses local stability and whether the voltages applied since the last available measurement help recover it. The first question concerns small perturbations near the operating point. The second requires simulating a finite displacement with a voltage limit. We treat them separately.
+
+\heading{Reading guide}
+Section~2 develops the physics from a force balance. Readers who want to start with the experiment can turn to Figure~3 on page~5 and repeat the calculation on page~8. Sections~3 and 4 explain the feedback law and the stability test.
+
+\sect{Electromechanical model}
+
+The state consists of the gap $x$, the downward velocity $v$ and the coil current $i$. The input $u$ is the voltage across the coil. Table~1 defines an illustrative system. We choose its parameters so that a current of one ampere balances the weight at a gap of one centimetre.
+
+\begin{center}\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+Quantity & Symbol & Value\\ \midrule
+Sphere mass & $m$ & $0.050\,\mathrm{kg}$\\
+Gravitational acceleration & $g$ & $9.81\acc$\\
+Coil resistance & $R$ & $6.00\,\Omega$\\
+Inductance at large gap & $L_0$ & $40.0\,\mathrm{mH}$\\
+Force coefficient & $k$ & $4.905\times10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$\\
+Target gap & $x_*$ & $10.0\mm$\\
+Sampling interval & $h$ & $1.00\ms$\\
+Nominal drive limits & $[0,U]$ & $[0,12]\,\mathrm V$\\ \bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{1}{Simulation parameters. Section~7 uses the constants of a separate laboratory apparatus.}
+
+\subsection{Force and voltage}
+Assume the magnetic material responds linearly at each fixed gap. The inductance $L$ changes with position. Following the magnetic coenergy method [1], take
+\begin{equation}
+ L(x)=L_0+\frac{2k}{x},\qquad
+ W'(i,x)=\frac12 L(x)i^2,\qquad
+ \left.\frac{\partial W'}{\partial x}\right|_i=-\frac{k i^2}{x^2}.
+\end{equation}
+The negative sign means the magnetic force points toward the pole. Newton's law gives the first two state equations. The third follows from the circuit equation $u=Ri+\mathrm{d}(Li)/\mathrm{d}t$.
+\begin{equation}
+ \dot x=v,\qquad
+ \dot v=g-\frac{k}{m}\left(\frac{i}{x}\right)^2,\qquad
+ \dot i=\frac{u-Ri+2kiv/x^2}{L(x)}.
+ \label{eq:plant}
+\end{equation}
+The term proportional to $v$ accounts for the change in flux linkage caused by motion. Using the same inductance law in both equations lets us check the energy balance.
+
+\subsection{Equilibrium and release}
+At rest, setting the derivatives to zero gives $i_*=x_*\sqrt{mg/k}=1\,\mathrm A$ and $u_*=Ri_*=6\,\mathrm V$. The equilibrium inductance is $49.81\,\mathrm{mH}$. Release the sphere at $x=11\mm$, $v=0$ and $i=i_*$. Immediately after release,
+\begin{equation}
+ \dot v(0)=9.81\left[1-\left(\frac{10}{11}\right)^2\right]\simeq 1.70\acc.
+\end{equation}
+Even though the coil still carries the equilibrium current, the larger gap creates a downward acceleration. With the voltage fixed at 6~V, the first numerical substep outside the model range occurs at $79.50\ms$.
+
+\sect{Three feedback laws}
+
+Write the deviation from equilibrium as $e=(x-x_*,v,i-i_*)^\top$ and let $a=u-u_*$. The controller holds each voltage constant until the next sample. Before the first measurement arrives it applies $u_*$. All calculations in this section use SI units.
+
+\subsection{Linear quadratic regulation}
+For small deviations, $\dot e=Ae+Ba$. Differentiating (\ref{eq:plant}) at equilibrium and writing $L_*=L(x_*)$ gives
+\begin{equation}
+ A=\begin{pmatrix}
+ 0&1&0\\
+ 2g/x_*&0&-2g/i_*\\
+ 0&2ki_*/(x_*^2 L_*)&-R/L_*
+ \end{pmatrix},\qquad
+ B=\begin{pmatrix}0\\0\\1/L_*\end{pmatrix}.
+\end{equation}
+The exact update for the linear system with a held input is
+\begin{equation}
+ e_{n+1}=A_he_n+B_ha_n,\quad
+ A_h=\exp(Ah),\quad B_h=\int_0^h\exp(A\tau)B\dd\tau.
+\end{equation}
+For zero delay the linear quadratic regulator (LQR) minimizes the sum of $e_n^\top Qe_n+r a_n^2$ over all future samples [2]. The design scales are $1\mm$, $0.10\,\mathrm{m\,s^{-1}}$, $0.20\,\mathrm A$ and $3\,\mathrm V$. Thus $Q=\mathrm{diag}(10^6,100,25)$ and $r=1/9$. Solving the discrete Riccati equation [3] yields the row gain
+\[
+ K\simeq\begin{pmatrix}-4869.98847&-95.99830&13.60542\end{pmatrix}.
+\]
+Given a state measurement $y_{n-d}$ in deviation coordinates, the unmodified controller commands $u_n=\clip_{[0,U]}(u_*-K y_{n-d})$. Clipping replaces an infeasible voltage by the nearest allowed value. We keep $K$ fixed at every delay. The negative gain on position is consistent with the force law. A larger gap calls for more voltage and, after a short electrical transient, more current.
+
+\subsection{Using the applied voltages}
+We know the voltages applied since the measurement was taken. Propagating the delayed measurement through those $d$ updates gives
+\begin{equation}
+ \widehat e_n=A_h^d y_{n-d}+\sum_{j=0}^{d-1} A_h^{d-1-j}B_h (u_{n-d+j}-u_*).
+ \label{eq:predict}
+\end{equation}
+The predictor uses $\widehat e_n$ in place of $y_{n-d}$. The sum contains the actual clipped voltages. At $d=0$ the two controllers agree exactly.
+
+\subsection{Position feedback}
+A proportional--integral--derivative (PID) controller uses only the delayed gap error $p_n$. Its filtered derivative is $D_n=0.5D_{n-1}+0.5(p_n-p_{n-1})/h$, initialized to zero. With $J'=J+hp_n$ the proposed voltage is $6+1200p_n+30D_n+125J'$. We clip this command and retain the previous integral $J$ if the update would drive an already saturated command further into saturation. The gains define one comparison case. The two LQR variants have access to additional measurements.
+
+\sect{The stability boundary}
+
+The nonlinear simulation answers what happens after a specified release. To see why the response changes so sharply, consider an arbitrarily small disturbance. At equilibrium the 6~V bias lies inside the drive limits, so saturation is inactive for sufficiently small disturbances. With exact measurements and the unmodified LQR,
+\begin{equation}
+ e_{n+1}=A_he_n-B_hK e_{n-d}.
+ \label{eq:delay}
+\end{equation}
+For $d\geq1$ collect the last $d+1$ states in $z_n=(e_n^\top,\ldots,e_{n-d}^\top)^\top$. The first block row of $F_d$ below implements (\ref{eq:delay}). The remaining rows shift each saved state back one sample.
+\begin{equation}
+ z_{n+1}=F_d z_n,\qquad
+ F_d=
+ \begin{pmatrix}
+ A_h&0&\cdots&-B_hK\\
+ I&0&\cdots&0\\
+ &\ddots&\ddots&\vdots\\
+ 0&&I&0
+ \end{pmatrix}.
+\end{equation}
+At $d=0$ the blocks coincide, giving $F_0=A_h-B_hK$. Each mode is multiplied by its eigenvalue on every update. The largest eigenvalue magnitude $\rho(F_d)$, called the spectral radius, determines whether all modes decay.
+
+\medskip\noindent\makebox[\linewidth][c]{\DelayPlot}
+\figtext{2}{Local stability of the unmodified LQR. Each point is a separate integer delay. The horizontal line marks the unit circle in terms of pole magnitude. The scan extends to 30~ms in the interactive experiment.}
+
+\heading{An estimate by hand}
+At five samples, $\rho=0.994468$. The dominant mode loses half its amplitude in about $h\log(0.5)/\log(\rho)=125\ms$. At six samples, $\rho=1.014493$ and the doubling time is about $48\ms$. The corresponding complex pole has angle $0.235$ radians per sample, giving a local oscillation frequency near $37.4\,\mathrm{Hz}$.
+
+The first unstable delay on this integer grid is $6\ms$. This result depends on the plant, gain and sampling interval. Once the voltage saturates, the linear growth estimate ceases to describe the amplitude.
+
+\heading{What the predictor changes}
+For an exact linear model with noiseless measurements, repeated substitution of the state update makes (\ref{eq:predict}) equal to the current deviation $e_n$. After the first reading, feedback therefore uses the zero-delay closed-loop matrix $F_0$. With a nonlinear plant the equality is approximate.
+
+\sect{Nonlinear response to a release}
+
+We integrate (\ref{eq:plant}) for 500~ms using four fourth-order Runge--Kutta substeps per voltage hold. Each run begins at $11\mm$ with zero velocity and a current of one ampere. The voltage is limited to 0--12~V. No measurement noise is added in this section.
+
+\medskip\noindent\makebox[\linewidth][c]{\ResponsePlot}
+\figtext{3}{Gap after release. At 5~ms the oscillations decay slowly. At 6~ms they persist throughout the observation window. With the predictor at 6~ms the gap approaches 10~mm without a large overshoot.}
+
+\heading{Two ways to compare the curves}
+We count the first sample after which the gap remains within $0.05\mm$ of the target through the end of the run. At least 50~ms must remain. We also compute the root mean square (RMS) error over all 501 positions, including the release and the endpoint.
+\begin{equation}
+ E_x=\sqrt{\frac{1}{501}\sum_{n=0}^{500}(x_n-x_*)^2},\qquad
+ H_R=\int_0^{0.5\,\mathrm s}Ri^2\dd t .
+\end{equation}
+Here $H_R$ measures heat dissipated in the coil winding. It includes the cost of maintaining levitation. A constant one ampere would dissipate 3~J in half a second.
+
+\begin{center}\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Control & Delay (ms) & Settling (ms) & $E_x$ (mm) & Peak (A) & $H_R$ (J)\\ \midrule
+PID       & 0 &116 &0.274 &1.182 &3.060\\
+LQR       & 0 & 67 &0.216 &1.221 &3.043\\
+LQR       & 5 &192 &0.216 &1.511 &3.027\\
+PID       & 6 &--- &0.595 &1.318 &3.158\\
+LQR       & 6 &--- &0.546 &1.567 &2.821\\
+Predictor & 6 & 75 &0.265 &1.279 &3.056\\ \bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{2}{A dash means the trajectory failed the settling criterion within the observation window. Peak current includes integration substeps.}
+
+\medskip
+At 0 and 5~ms the RMS errors of the unmodified LQR agree to three decimal places, yet the settling times differ by 125~ms. Reporting only the average error would conceal the slow decay. At 6~ms the LQR clips 123 of 500 commands. The predictor clips just one.
+
+\sect{Noise, estimation and numerical checks}
+
+\subsection{How much information reaches the controller?}
+The browser adds independent zero-mean Gaussian errors to position. The two LQR variants receive the exact delayed velocity and current as well. PID sees only the delayed position. We hold the delay at 6~ms and use the same noise sequence for each controller within a trial. Table~3 summarizes seeds 0 through 99 at each noise level.
+
+\begin{center}\small
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+Position SD ($\mu$m) & LQR & Predictor & PID\\ \midrule
+\inputrows sensitivity.tex
+\bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{3}{Median RMS error in mm, with the number of settled runs out of 100 in parentheses. All releases completed 500~ms. The first row repeats one deterministic case.}
+
+\medskip
+The predictor median changes from 0.265065 to 0.265344~mm across this sweep. The small change is specific to the tested noise levels, access to velocity and current, the release and the observation interval. Position noise does not represent uncertainty in the magnetic force law.
+
+\subsection{A comparison with position measurements alone}
+In a separate calculation we remove velocity and current measurements from both designs. A Kalman filter corrects its estimate at the time of each arriving position reading. We then replay the known inputs to bring that estimate up to the present. A model predictive controller (MPC) plans 20 voltage commands within the drive limits, applies the first command and repeats the optimization at the next sample. The terminal penalty equals the nominal Riccati solution.
+
+At $25\,\mu\mathrm m$ position standard deviation, with the same 6~ms delay and release, the median gap RMS was $0.265\mm$ for estimated MPC and $0.596\mm$ for PID. In 100 paired trials, MPC settled in every run and PID in none. The comparison changes estimation, delay compensation and control together. It cannot attribute the difference to the optimizer alone. The code records the filter covariances and checks each constrained solution.
+
+\subsection{Numerical verification}
+A second implementation evolves the flux linkage $\lambda=L(x)i$ using $\dot\lambda=u-Ri$ and reconstructs $i=\lambda/L(x)$. It uses the adaptive DOP853 integrator independently on each hold interval. Its stored energy satisfies
+\begin{equation}
+ \frac{\mathrm d}{\mathrm dt}\left(\frac12mv^2-mgx+\frac12\lambda i\right)=ui-Ri^2 .
+\end{equation}
+In nine noiseless cases the largest sampled gap difference between the two implementations was below $10^{-6}\mm$. We also checked the Jacobian by finite differences, the integrated energy balance and all 31 delay radii. These tests establish numerical consistency within the stated model.
+
+\sect{A force balance test on published recordings}
+
+Guerrero, González-Olvera and Ortiz-Cervantes [4,5] provide two recordings from a separate magnetic levitation apparatus. Its controller, mass and coil differ from the simulation. We use measured current and gap to examine a narrower question. Does the nominal inverse-square force law for that apparatus account for the observed vertical acceleration?
+
+Their initialization file specifies $m_b=0.068\,\mathrm{kg}$, $g_b=9.79\acc$ and $C=K_m/2=4.25\times10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$. We interpret the recorded position as a downward gap in metres, with time in seconds and current in amperes. We use the measurements from rows 1, 2 and 4 of each recording.
+
+\subsection{Estimating acceleration without differencing twice}
+At a sampling interval of 1~ms, a small position error can dominate a second difference. Over a window of length $T=1\,\mathrm s$, choose $w(t)=\sin^2(\pi t/T)$. Both $w$ and its first derivative vanish at either end. Two integrations by parts then move both derivatives onto the known function $w$.
+\begin{equation}
+ A_w=\frac{\int_0^T x'' w\dd t}{\int_0^T w\dd t}
+     =\frac{\int_0^T x w''\dd t}{\int_0^T w\dd t},\qquad
+ Q_w=\frac{\int_0^T (i/x)^2 w\dd t}{\int_0^T w\dd t}.
+\end{equation}
+We use trapezoidal quadrature and define $b_w=g_b-CQ_w/m_b-A_w$. Positive values mean that the equation predicts more downward acceleration than the position record implies.
+
+\subsection{Results and interpretation}
+Position readings reach a recording limit near the beginning of one trace and near the end of the other. After inspecting the traces, we trimmed 20~s from each end and retained complete one-second windows on integer boundaries. Consecutive windows share their boundary sample.
+
+\begin{center}\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Reference & Interval (s) & Windows & Mean $b_w$ & RMS $b_w$\\ \midrule
+Sinusoidal & 20--75 & 55 & $+1.434$ & 1.452\\
+Steps & 20--263 & 243 & $-2.261$ & 2.293\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{4}{Acceleration residuals in $\mathrm{m\,s^{-2}}$. Increasing the trim to 25~s gives means of $+1.431$ and $-2.269\acc$, respectively.}
+
+\medskip
+The discrepancy changes sign. The measured gap ranges also differ, spanning 7.479--9.439~mm and 6.879--8.148~mm. Offsets in position or current, an uncertain gap origin and omitted forces could all influence the result. The recordings do not identify the cause. The averaging suppresses fast dynamics, and neither recording tests our controller on hardware.
+
+\heading{A diagnostic}
+The coefficient required to balance a given window is $C_w=m_b(g_b-A_w)/Q_w$. Its median is $4.966\times10^{-5}$ for the sinusoidal run and $3.453\times10^{-5}$ for the steps, in $\mathrm{N\,m^2\,A^{-2}}$. We inferred each value from the same observations used to compute its residual.
+
+\sect{Discussion and reproducibility}
+
+A delay of one additional sample changes the local stability of the unmodified regulator in this example. The predictor reduces the RMS gap error by about $51\%$ at 6~ms by accounting for motion during that delay. Its advantage depends on knowing the delay, the input history and an adequate local model. The recordings in Section~7 show why a force coefficient should be checked over the intended range of operation.
+
+The simulation omits magnetic saturation, hysteresis, current limits, heating of the resistance and contact. A run stops at the first integration substep outside the open interval from 1 to 20~mm. The model cannot determine the motion after that point. Future experiments could estimate the force law from one calibrated record and test it on a separate release.
+
+\subsection{Repeat the release}
+Open the \href{\lab}{interactive experiment}. Choose the nominal voltage limit, zero noise and a $+1\mm$ offset. Change the delay from 5 to 6~ms. Compare LQR with the predictor, then export the samples. The column \texttt{gap\_mm} contains the underlying gap.
+
+\heading{Worked check}
+The first measurement at 6~ms describes the release state, with a gap error of $0.001\,\mathrm m$ and zero velocity and current deviations. The unmodified LQR therefore requests $6-(-4869.98847)(0.001)=10.870\,\mathrm V$. Find this voltage in the exported row at 6~ms. At that time the actual gap has already reached $11.031\mm$. Equation~(\ref{eq:predict}) explains how the predictor uses the intervening six holds.
+
+\heading{Reproduction files}
+The \href{\repo}{repository} contains the simulation, a Python reference solver and scripts for the figures and the noise sweep. The \href{\repo/blob/main/verification/experiment.md}{recording notes} identify exact input files and processing steps. The external recordings remain with their authors [5].
+
+\section*{References}
+\begingroup\small\setlength{\parskip}{4pt}
+\biblioline{1}{H. H. Woodson and J. R. Melcher. \href{https://ocw.mit.edu/ans7870/resources/woodson/textbook/emd_part1.pdf}{\textit{Electromechanical Dynamics}}, Part I, Chapters 3 and 5. Wiley, 1968. MIT OpenCourseWare edition.}
+\biblioline{2}{K. J. Åström and R. M. Murray. \href{https://press.princeton.edu/books/hardcover/9780691193984/feedback-systems}{\textit{Feedback Systems: An Introduction for Scientists and Engineers}}. Second edition, Princeton University Press, 2021.}
+\biblioline{3}{SciPy developers. \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_discrete_are.html}{Discrete algebraic Riccati equation}, \texttt{scipy.linalg.solve\_discrete\_are}. SciPy 1.18.0.}
+\biblioline{4}{C. Guerrero, M. A. González-Olvera and C. M. Ortiz-Cervantes. \href{https://doi.org/10.1109/TLA.2026.11488418}{Integral Action and Reduced-Order Observer-Based Control for a Magnetic Levitation System}. \textit{IEEE Latin America Transactions} \textbf{24}(5), 529--537 (2026).}
+\biblioline{5}{C. Guerrero, M. A. González-Olvera and C. M. Ortiz-Cervantes. \href{https://github.com/drxuno/IEEELatAm2026MagLev/tree/e9e2e4ac27d791744803e10c6aeb247f3c99007b}{Experimental recordings and initialization code}. GitHub, revision \texttt{e9e2e4a}.}
+\endgroup
+\end{document}

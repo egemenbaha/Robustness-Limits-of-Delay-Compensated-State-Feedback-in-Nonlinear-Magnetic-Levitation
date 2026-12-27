@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maglev Lab — Feedback delay in magnetic levitation</title>
+  <meta name="description" content="A reproducible, interactive study of sampled feedback, delay and state prediction in a nonlinear electromagnet model.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="verification/design.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="31" height="32" alt="">Maglev Lab</a>
+  <nav aria-label="Resources">
+    <a href="#method">Method</a>
+    <a href="https://github.com/egemenbaha/maglev-lab" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    <a href="paper/MaglevLab.pdf" target="_blank" rel="noopener" class="paper"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M11.5 2v5H16 M7 10h6m-6 4h6"/></svg>Paper <span class="pdf">(PDF)</span></a>
+  </nav>
+</header>
+<main>
+  <noscript>Enable JavaScript to run the experiment. The paper is available without JavaScript.</noscript>
+  <section class="intro">
+    <h1>Feedback delay in magnetic levitation</h1>
+    <p>Can a 50 g steel sphere remain suspended when its position reaches the controller six milliseconds late?</p>
+  </section>
+  <section class="experiment" aria-label="Simulation">
+    <div class="rig">
+      <div class="sectionline">
+        <h2><i>1</i> Apparatus</h2>
+        <label class="controller"><span class="sr">Apparatus controller</span><select id="track" aria-label="Apparatus controller">
+          <option value="lqr">LQR</option><option value="predict">Predictor</option>
+          <option value="pid">PID</option><option value="open">Fixed 6 V</option>
+        </select></label>
+      </div>
+      <svg class="apparatus" viewBox="0 0 344 272" role="img" aria-labelledby="sketchTitle sketchDescription">
+        <title id="sketchTitle">Electromagnet and suspended steel sphere</title>
+        <desc id="sketchDescription">The gap is measured downward from the lower face of a current carrying coil. The animation shows the selected trajectory at one tenth speed.</desc>
+        <defs>
+          <pattern id="section" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V5" stroke="#94a2ad" stroke-width="1"/></pattern>
+          <linearGradient id="wire"><stop stop-color="#7f3922"/><stop offset=".08" stop-color="#cc764b"/><stop offset=".28" stop-color="#ffe2c4"/><stop offset=".46" stop-color="#eeb084"/><stop offset=".84" stop-color="#be5d2e"/><stop offset="1" stop-color="#803119"/></linearGradient>
+          <radialGradient id="steel" cx=".31" cy=".23" r=".79"><stop stop-color="#fff"/><stop offset=".29" stop-color="#e3eaf0"/><stop offset=".52" stop-color="#a8b7c5"/><stop offset=".81" stop-color="#526a7c"/><stop offset="1" stop-color="#293e51"/></radialGradient>
+          <linearGradient id="iron"><stop stop-color="#a7b6c1"/><stop offset=".29" stop-color="#f6f7f9"/><stop offset=".79" stop-color="#cad3dc"/><stop offset="1" stop-color="#91a2ae"/></linearGradient>
+          <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#204b72"/></marker>
+          <g id="turn"><rect x="114" y="0" width="100" height="5.6" ry="2.8" fill="url(#wire)" stroke="#844127" stroke-width=".75"/><path d="M118 1H210" stroke="white" opacity=".32"/></g>
+        </defs>
+        <g fill="none" stroke="#344a5c" stroke-width="1.25">
+          <path d="M81 12H247 M81 12v-8h166v8" fill="url(#section)"/>
+          <path d="M137 12h54v94h-54z" fill="url(#iron)"/>
+          <g id="field" stroke="#5584a3" opacity=".6" stroke-dasharray="3 3" stroke-width=".9"></g>
+          <path d="M164 14V264" stroke-dasharray="8 3 2 3" stroke-width=".75" opacity=".6"/>
+          <path d="M114 31H55v21M114 86H55V69"/>
+          <circle cx="55" cy="52" r="2" fill="white"/><circle cx="55" cy="69" r="2" fill="white"/>
+          <path d="M76 31h17" marker-end="url(#arrow)"/>
+          <g fill="url(#iron)"><rect x="108" y="23" width="112" height="6" rx="1"/><rect x="108" y="88" width="112" height="6" rx="1"/></g>
+          <g id="turns"></g>
+          <path d="M214 54h23l11-12h25M190 101h65" stroke-width=".85"/>
+          <path d="M191 106h59" stroke="#204b72" stroke-width=".8" stroke-dasharray="2 2"/>
+          <path id="dim" marker-start="url(#arrow)" marker-end="url(#arrow)" stroke="#204b72"/>
+          <path id="bar" stroke="#204b72" stroke-width=".8" stroke-dasharray="2 2"/>
+          <path d="M53 146H210" stroke="#204b72" stroke-width=".75" stroke-dasharray="3 3"/>
+          <g id="sphere">
+            <circle r="25" fill="url(#steel)" stroke="#354d60" stroke-width="1"/>
+            <path d="M-25 0h-24l-10 10h-34" stroke-width=".85"/>
+            <path id="gravity" d="M0 26v28" marker-end="url(#arrow)"/>
+            <text id="mg" x="9" y="49" class="math">mg</text>
+          </g>
+        </g>
+        <g><text x="81" y="23" class="math">i(t)</text><text x="25" y="65" class="math">u(t)</text>
+          <text x="248" y="36">Coil</text><text x="261" y="104">Core</text>
+          <text id="gap" x="257" y="137" class="math">x(t)</text>
+          <text x="35" y="139" class="ref">10 mm</text>
+          <text id="ballLabel" x="64" y="201" text-anchor="end">Steel</text>
+        </g>
+      </svg>
+      <div class="playbar">
+        <button id="play" aria-label="Play simulation" title="Play at one tenth speed"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3l10 6-10 6z" fill="currentColor"/></svg></button>
+        <input type="range" min="0" max="500" step="1" value="0" id="time" aria-label="Time in milliseconds">
+        <output for="time" aria-live="off" id="clock">0 ms</output>
+      </div>
+    </div>
+    <div class="response">
+      <div class="sectionline">
+        <h2><i>2</i> Time response</h2>
+        <div class="tabs" role="group" aria-label="Plotted quantity">
+          <button data-field="x" aria-pressed="true">Gap</button>
+          <button data-field="i" aria-pressed="false">Current</button>
+          <button data-field="u" aria-pressed="false">Voltage</button>
+        </div>
+      </div>
+      <div class="key" id="key"></div>
+      <div id="trace" class="chart"></div>
+      <div class="caption" id="reading" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="settings" aria-label="Simulation inputs">
+    <div class="sliders" id="controls"></div>
+    <div class="presets">
+      <span class="label">Feedback delay</span>
+      <button data-delay="0">0 ms</button><button data-delay="5">5 ms</button><button data-delay="6">6 ms</button>
+      <button class="text" id="reset">↺ &nbsp;Reset all</button>
+    </div>
+  </section>
+  <section class="results">
+    <div class="sectionline"><h2><i>3</i> Controller comparison</h2>
+      <button class="download" id="export"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export CSV</button></div>
+    <p class="note">Select a row to inspect the corresponding trajectory. All controllers start from the same state.</p>
+    <div class="scroll"><table><thead><tr><th>Controller</th><th>Settling time</th><th>Gap RMS error</th><th>Peak current</th><th>Coil heat</th><th>Clipped steps</th></tr></thead><tbody id="results"></tbody></table></div>
+    <p class="footnote">Settling requires a final interval of at least 50 ms within 10 ± 0.05 mm. A dash indicates a truncated run. The model stops outside 1–20 mm. <a href="#method">Definitions ↓</a></p>
+  </section>
+  <section class="stability">
+    <div><h2><i>4</i> Local stability</h2>
+      <p>For the unmodified LQR, the spectral radius <em>ρ</em> tells us whether a small perturbation decays. A value above one means at least one mode grows.</p>
+      <p id="verdict"></p>
+      <p class="note">The plot uses the linearized model at equilibrium. The initial gap, sensor noise and voltage clipping affect the nonlinear experiment above.</p>
+    </div>
+    <div id="poles" class="chart"></div>
+  </section>
+  <section id="method" class="method">
+    <h2><i>5</i> Model and assumptions</h2>
+    <p>The distance <em>x</em> increases downward. Gravity pulls the sphere down, while the electromagnet attracts it upward. The coil inductance changes with the gap.</p>
+    <div class="equations"><span>mẍ = mg − ki²/x²</span><span>u = Ri + d(Li)/dt</span><span>L(x) = L₀ + 2k/x</span></div>
+    <details><summary>What is measured?</summary><p>The model starts at rest with a 10 mm target, 1 A current and 6 V equilibrium bias. The initial displacement shifts the ball at release. A positive offset places it farther from the magnet. Every 1 ms the controller receives a delayed reading. Until the first reading arrives, it applies 6 V.</p><p>Noise is the standard deviation of independent Gaussian position errors in micrometres. The simulation uses seed 42 for every controller. Both LQR variants also receive exact delayed velocity and current. PID uses position alone. The plots show the underlying state.</p></details>
+    <details><summary>How do the controllers differ?</summary><p>The linear quadratic regulator (LQR) applies a fixed gain to the delayed state. The predictor uses the same gain after propagating the last available state through the applied voltage history. PID uses the current position error as received, its accumulated value and a filtered derivative. Fixed voltage provides the open-loop reference.</p><p>The LQR design assumes a local linear model and zero delay. No controller is retuned when a slider moves. Gains and discrete matrices are given in the paper and source files.</p></details>
+    <details><summary>How are the results calculated?</summary><p>The nonlinear model uses four Runge–Kutta steps per 1 ms hold. The gap error is summarized as the root mean square over sampled positions. Peak current includes integration substeps. Coil heat is the time integral of Ri². Clipped steps count control intervals in which the requested voltage exceeded the allowed range.</p><p>The laboratory uses illustrative parameters. The model omits current limiting, magnetic saturation and physical contact. The playback runs at 0.1× speed. The drawing is schematic.</p></details>
+    <details><summary>How does the force law compare with measurements?</summary><p>We compared the mechanical equation with <a href="https://doi.org/10.1109/TLA.2026.11488418">published recordings by Guerrero and colleagues</a> using their apparatus parameters. In one-second windows, the average acceleration discrepancy was +1.434 m/s² for a sinusoidal reference and −2.261 m/s² for steps. The discrepancy changes sign. These measurements come from a different controller and apparatus.</p><p><a href="https://github.com/egemenbaha/maglev-lab/blob/main/verification/experiment.md">Reproduce the force balance test ↗</a></p></details>
+  </section>
+</main>
+<footer><span>Maglev Lab &nbsp;·&nbsp; Numerical study</span><a href="https://github.com/egemenbaha/maglev-lab/tree/main/paper">LaTeX source ↗</a></footer>
+</body></html>

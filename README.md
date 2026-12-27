@@ -1,2 +1,68 @@
-# maglev-lab
-A numerical experiment in magnetic levitation. Compare delayed feedback, state prediction and PID control on a nonlinear model with a reproducible LaTeX paper.
+# Maglev Lab
+
+**How much feedback delay can a suspended steel sphere tolerate?** At a sampling rate of 1 kHz, one extra sample changes the local stability of a particular regulator. This interactive experiment connects that change to the motion of the sphere.
+
+[**Open the experiment**](https://egemenbaha.github.io/maglev-lab/) · [Read the paper (PDF, 8 pages)](https://egemenbaha.github.io/maglev-lab/paper/MaglevLab.pdf) · [LaTeX source](paper/) · [Numerical verification](https://github.com/egemenbaha/maglev-lab/actions/workflows/verify.yml)
+
+![The gap oscillates with delayed state feedback. Replaying the applied voltages lets the same gain recover the 10 mm target.](paper/response.svg)
+
+## Try the experiment
+
+1. Set the delay to **5 ms** and press play. The sphere starts 1 mm below its target. The gap enters the settling band for the last time at 192 ms.
+2. Change the delay to **6 ms**. Look at the local stability plot. The largest pole magnitude has crossed one.
+3. Switch the apparatus to **Predictor**. The controller advances the delayed state using the applied voltages. Inspect the voltage trace and export the samples to CSV.
+
+The apparatus is schematic. The browser computes all four responses locally and replays the motion at one tenth speed. Click the legend to show or hide curves. The selected controller determines the sphere motion, cursor and readout.
+
+## Main result
+
+Simulated 50 g sphere, 10 mm target, 11 mm initial gap, 1 A initial current, 0–12 V drive, no sensor noise. The controller holds each voltage for 1 ms. The nonlinear model is integrated with a 0.25 ms step.
+
+| Controller | Delay | Settling time | RMS gap error | Coil heat |
+| --- | ---: | ---: | ---: | ---: |
+| LQR | 0 ms | 67 ms | 0.216 mm | 3.043 J |
+| LQR | 5 ms | 192 ms | 0.216 mm | 3.027 J |
+| LQR | 6 ms | Unsettled | 0.546 mm | 2.821 J |
+| LQR with state prediction | 6 ms | 75 ms | 0.265 mm | 3.056 J |
+| Position PID | 6 ms | Unsettled | 0.595 mm | 3.158 J |
+
+Settling requires a final interval of at least 50 ms within 0.05 mm of the target over a 500 ms run. With a fixed 6 V, the gap exits the model domain at 79.50 ms. The 5 to 6 ms transition applies to this specific gain, sample rate and linearization.
+
+The two LQR variants receive delayed position, velocity and current. PID uses position alone. With noise enabled, only the position reading is perturbed. The lab uses the same seed for all controllers. An [offline comparison using a single position sensor](verification/estimated_mpc.md) combines Kalman filtering, delay compensation and constrained model predictive control.
+
+## Mechanics and circuit
+
+The downward air gap is $x$, the coil current is $i$ and the applied voltage is $u$. A common inductance law links the force and the circuit.
+
+$$
+m\ddot{x}=mg-k(i/x)^2, \qquad u=Ri+\frac{d}{dt}[L(x)i], \qquad L(x)=L_0+2k/x.
+$$
+
+The [simulation engine](engine.js) uses current as a state. The [independent calculation](verification/reference.py) uses flux linkage and integrates the nonlinear equations with DOP853. The [design script](verification/design.py) solves the discrete Riccati equation and checks all 31 delay matrices.
+
+### What can the measurements establish?
+
+The [force balance study](verification/experiment.md) uses two published bench recordings from [Guerrero and colleagues](https://doi.org/10.1109/TLA.2026.11488418). With the authors' bench constants, the mean acceleration discrepancy changes sign between the two recordings. The data concern a separate physical apparatus. They cannot establish that the simulated controllers would work on that apparatus.
+
+## Reproduce the study
+
+Open `index.html` directly in a modern browser. No installation or external service is needed. For the computational checks, use Node.js 22 or newer and Python 3.13.
+
+```sh
+git clone https://github.com/egemenbaha/maglev-lab.git
+cd maglev-lab
+node --test
+node verification/figures.js
+node verification/preview.js
+node verification/sensitivity.js
+git diff --exit-code -- paper/curves.tex paper/response.svg paper/sensitivity.tex
+
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r verification/requirements.txt
+.venv/bin/python verification/check.py
+.venv/bin/python verification/estimated_mpc.py --trials 100
+```
+
+The [noise sweep](verification/sensitivity.js) uses 100 paired seeds, three controllers and four levels. The estimated MPC script runs a separate experiment. CI uses ten seeds for that longer check. The [recording instructions](verification/experiment.md) describe how to run the empirical test with the authors' original files. The raw recordings are excluded.
+
+The [paper directory](paper/) includes the compiled PDF, all four LaTeX files and compilation instructions.

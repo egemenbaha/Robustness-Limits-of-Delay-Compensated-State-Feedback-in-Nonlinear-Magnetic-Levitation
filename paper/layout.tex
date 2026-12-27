@@ -1,0 +1,64 @@
+% Standalone preprint layout. No external fonts or bibliographic tools.
+\usepackage[a4paper,textwidth=155mm,top=26mm,bottom=26mm,headheight=14pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,tikz,fancyhdr,hyperref}
+\definecolor{navy}{HTML}{18598C}
+\definecolor{rust}{HTML}{AA4220}
+\hypersetup{colorlinks=true,urlcolor=navy,linkcolor=navy,citecolor=navy,
+ pdftitle={Feedback delay and state prediction in magnetic levitation},pdfauthor={Maglev Lab},pdfsubject={Sampled-data control}}
+\urlstyle{same}
+\newcommand{\repo}{https://github.com/egemenbaha/maglev-lab}
+\newcommand{\lab}{https://egemenbaha.github.io/maglev-lab/}
+\newcommand{\ms}{\,\mathrm{ms}}
+\newcommand{\mm}{\,\mathrm{mm}}
+\newcommand{\acc}{\,\mathrm{m\,s^{-2}}}
+\newcommand{\rms}{\operatorname{RMS}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\smark}{\mathord{*}}
+\newcommand{\sect}[1]{\clearpage\section{#1}}
+\newcommand{\figtext}[2]{\par\smallskip\begingroup\small\noindent\textbf{Figure #1.}\enspace #2\par\endgroup}
+\newcommand{\tabtext}[2]{\par\smallskip\begingroup\small\noindent\textbf{Table #1.}\enspace #2\par\endgroup}
+\newcommand{\heading}[1]{\par\medskip\noindent\textbf{#1.}\quad}
+\newcommand{\biblioline}[2]{\par\noindent\hangindent=1.7em\hangafter=1\makebox[1.7em][l]{[#1]}#2\par}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{3pt plus 1pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\baselinestretch}{1.065}
+\raggedbottom
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\normalfont Maglev Lab}
+\fancyhead[R]{\small\itshape Feedback delay in magnetic levitation}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\AtBeginDocument{\setlength{\abovedisplayskip}{8pt}\setlength{\belowdisplayskip}{8pt}}
+\input{curves.tex}
+\newcommand{\Apparatus}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,font=\small]
+ \draw[thin] (.2,3.8)--(4.5,3.8);
+ \foreach \x in {.2,.4,...,4.4} \draw[thin] (\x,3.8)--++(.14,.13);
+ \draw[fill=black!9] (1.97,3.8) rectangle (2.73,2.4);
+ \foreach \y in {2.65,2.79,...,3.57}
+  \draw[fill=black!15,rounded corners=1.3pt,thin](1.65,\y) rectangle (3.05,\y+.135);
+ \draw (1.65,2.72)-|(.83,2.88) (1.65,3.55)-|(.83,3.36);
+ \draw[->] (.89,3.55)--(1.43,3.55) node[above,midway] {\scriptsize $i$};
+ \node at (.83,3.12){$u$};
+ \draw[fill=black!10](2.35,1.1) circle[radius=.42];
+ \draw[->,thick](2.35,1.52)--(2.35,2.24) node[midway,left]{$F_m$};
+ \draw[->,thick](2.35,.68)--(2.35,-.04) node[midway,left]{$mg$};
+ \draw[densely dotted](2.73,2.4)--(3.92,2.4) (2.35,1.52)--(3.92,1.52);
+ \draw[<->](3.6,2.4)--(3.6,1.52) node[midway,right]{$x$};
+ \node at (2.35,1.1) {$m$};
+ \draw[->] (4.12,1.40)--(4.12,.50) node[midway,left]{$+x$};
+ \begin{scope}[shift={(5.5,.0)}]
+  \node[draw,minimum height=8mm,minimum width=24mm] (plant) at (4.05,3.1){Coil and sphere};
+  \node[draw,minimum height=8mm,minimum width=24mm] (ctrl) at (0.95,1.05){Controller};
+  \node[draw,minimum height=8mm,minimum width=24mm] (delay) at (7.12,1.05){Delay $dh$};
+  \draw[->] (ctrl.north) |- (plant.west) node[pos=.27,left]{$u_n$};
+  \draw[->] (plant.east) -| (delay.north) node[pos=.74,right]{$y_n$};
+  \draw[->] (delay.west) -- (ctrl.east) node[midway,above]{$y_{n-d}$};
+  \node at (4.05,.14){\footnotesize One update every $h=1\ms$};
+ \end{scope}
+\end{tikzpicture}}
+
+\makeatletter\let\inputrows\@@input\makeatother
