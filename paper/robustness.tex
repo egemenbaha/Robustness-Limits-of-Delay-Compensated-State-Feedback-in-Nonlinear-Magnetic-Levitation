@@ -1,0 +1,169 @@
+\sect{Equilibrium under parameter errors}
+
+A stable controller can hold the sphere at the wrong height. To quantify this error, vary the actual resistance $R$, base inductance $L_0$ and mass $m$. Keep the nominal predictor matrices, feedback gain $K$ and bias $u_*$ from Section~3. The known delay stays fixed during each release. We first remove noise and look for an equilibrium strictly inside the voltage limits.
+
+\subsection{The equilibrium seen by the controller}
+Let $z=(x,v,i)^\top$ and $z_*=(x_*,0,i_*)^\top$. With $a_j=u_j-u_*$, both controllers can be written as
+\begin{equation}
+ a_n=-p(z_{n-d}-z_*)-\sum_{j=0}^{d-1}b_j a_{n-d+j}.
+ \label{eq:law}
+\end{equation}
+For delayed LQR, $p=K$ and $b_j=0$. For the predictor, equation~(\ref{eq:predict}) gives $p=KA_h^d$ and $b_j=KA_h^{d-1-j}B_h$. At rest the mechanical equation fixes the positive current-to-gap ratio $\alpha=\sqrt{mg/k}$. Write $t=(1,0,\alpha)^\top$ and $c=1+\sum_j b_j$. With $\bar z=t\bar x$ and $\bar u=R\alpha\bar x$, equation~(\ref{eq:law}) reduces to
+\begin{equation}
+ c(\bar u-u_*)=-p(\bar z-z_*),\qquad
+ \boxed{\bar x=\frac{c u_*+p z_*}{c R\alpha+p t}} .
+ \label{eq:static}
+\end{equation}
+The actual $L_0$ drops out because the flux is constant at rest. It still affects how the sphere approaches this point. Resistance and mass enter the equilibrium directly.
+
+\subsection{How far may the resistance change?}
+Set $x_\pm=x_*\pm0.05\mm$. Solving (\ref{eq:static}) at the two edges of the band gives
+\begin{equation}
+ R_\pm(m)=\frac{(c u_*+p z_*)/x_\pm-p t}{c\alpha}.
+\end{equation}
+For the predictor, increasing delay narrows the admissible interval even though the same feedback gain is used. At 6~ms and 50~g, a rise from 6.00 to $6.06\,\Omega$ moves the equilibrium to $10.0574\mm$. The simulated gap at 500~ms agrees to four decimal places.
+
+\begin{center}\small
+\begin{tabular*}{.93\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+Delay (ms) & $R_-$ at 50 g ($\Omega$) & $R_+$ at 50 g ($\Omega$) & Area in band (\%)\\ \midrule
+0 & 5.85380 & 6.14475 & 14.85\\
+6 & 5.94718 & 6.05230 & 8.51\\
+12 & 5.97040 & 6.02931 & 4.92\\ \bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{4}{Predictor equilibrium. For each mass between 45 and 55~g we intersect the interval with $[5.4,6.6]\,\Omega$. Integrating the remaining width over mass and dividing by the rectangle area gives the last column. This calculation concerns position alone.}
+
+\sect{Local stability maps}
+
+At each shifted equilibrium we linearize the actual plant and discretize it with the same held input as in Section~3. Denote the resulting matrices by $A'$ and $B'$. With $d>0$ the state we propagate consists of the perturbation $\delta z_{n-d}$ and a queue $q$ of the last $d$ applied voltage perturbations, oldest first. One step advances the oldest state, then appends the new command.
+\begin{equation}
+ \delta z_{n-d+1}=A'\delta z_{n-d}+B'q_1,\qquad
+ q^+=(q_2,\ldots,q_d,-p\delta z_{n-d}-b^\top q)^\top .
+\end{equation}
+Here $b=(b_0,\ldots,b_{d-1})^\top$. At zero delay the matrix is $A'-B'K$. All equilibria have voltages between 4.324 and 8.552~V, inside the 12~V drive used for this scan.
+
+\begin{center}\StabilityMap\end{center}
+\figtext{4}{Each cell gives the largest pole magnitude over 21 resistances and 21 masses, each spaced by 1\% of nominal from 90 to 110\%. Blue indicates a maximum below one. Rust indicates a maximum above one. The rows below each map count stable points and points that are both stable and in the position band, pooling the five inductances. Counts use unrounded poles.}
+
+\heading{Interpreting the map}
+Each column covers 2,205 plants. At 5~ms, 1,680 remain locally stable with delayed LQR. At 6~ms only six do. The predictor stays locally stable at all 28,665 sampled combinations, with a maximum radius of 0.97648. At 6~ms its equilibria range from 8.995 to $11.295\mm$. Only 160 fall in the target band.
+
+The grid fraction at 6~ms is 7.26\%, compared with the continuous area of 8.51\% in Table~4. A narrow band can pass between adjacent points. The scan does not certify the intervening parameter values or predict convergence from a finite displacement.
+
+\sect{A paired Monte Carlo experiment}
+
+The local calculation assumes a small disturbance and sufficient drive voltage. We now release the sphere from $11\mm$ with $v=0$ and $i=1\,\mathrm A$. We use the same release even when the actual equilibrium has shifted. Each controller receives the true delay and voltage limit. The actual plant parameters remain hidden.
+
+\subsection{What varies between releases?}
+\begin{center}\small
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+Quantity & Sampling law\\\midrule
+Resistance, base inductance, mass & Independent uniforms over 90--110\% of nominal\\
+Feedback delay & Uniform on the 13 integer values from 0 to 12~ms\\
+Voltage ceiling & Uniform on $\{8,10,12\}\,\mathrm V$ with a 0~V lower limit\\
+Position error & Independent $\mathcal N(0,(25\,\mu\mathrm m)^2)$ at each sample\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{5}{The plant, delay and ceiling are constant within a release. The ranges define a stress test. We have no measured distribution for a particular apparatus.}
+
+\medskip
+After exploratory runs, we fix the candidate grids and primary loss. We draw 1,024 tuning scenarios and 12,000 independent evaluation scenarios from separate PCG64 streams. Within a scenario every controller uses the same parameter draws and sequence of sensor errors. Its position readings follow its own trajectory. Pairing controls the effect of chance differences in the test inputs [6].
+
+\subsection{Two questions require two comparisons}
+\heading{Does prediction help at fixed gain?}
+The two state feedback laws from Section~3 share the nominal gain. Both receive noisy delayed position and exact delayed velocity and current. We change only the replay of previous commands. Repeating each draw with nominal parameters and then varying one parameter at a time separates the effects of $R$, $L_0$ and $m$.
+
+\heading{What if only position is available?}
+A second comparison uses four controllers with the same single sensor. We select their gains on the tuning set and freeze them for evaluation. This comparison excludes the two full-state laws.
+
+\subsection{Endpoints and uncertainty}
+A model exit occurs at the first integration substep outside $1\mm<x<20\mm$. It always counts as a failure. A complete run settles if every sampled gap from 450 through 500~ms lies within $10\pm0.05\mm$. This is equivalent to the criterion in Section~5.
+
+For each settling rate we use a 95\% Wilson interval [7]. For a difference, let $D_j$ be the two settling indicators subtracted within scenario $j$. Its sample mean estimates the paired effect, with Monte Carlo standard error $s_D/\sqrt{n}$ for sample standard deviation $s_D$. These uncertainties condition on the chosen gains and sampling law.
+
+\sect{Four controllers with one position sensor}
+
+\subsection{Using the same information}
+PID uses the filtered derivative and conditional integral update of Section~3. The other three controllers first estimate the state at measurement time $j=n-d$. Let $C=(1,0,0)$ and $y_j$ denote the measured gap deviation. With a prior estimate $\widehat e^-_j$, the correction is
+\begin{equation}
+ \widehat e^+_j=\widehat e^-_j+\ell_j(y_j-C\widehat e^-_j),\qquad
+ \widehat e^-_{j+1}=A_h\widehat e^+_j+B_h a_j.
+\end{equation}
+A separate copy advances from $j$ to $n$ using the applied commands. This preserves the correct time for the next measurement. All priors start at zero. At $d=0$ the update for the next prior follows the current decision.
+
+\heading{Observer LQR}
+Set $\ell_0=C^\top$ and choose a fixed subsequent gain so that the poles of $A_h(I-\ell C)$ are $\exp(-h\omega s)$ for $s=1,1.4,1.8$. Apply the LQR gain to the advanced estimate and clip the requested voltage.
+
+\heading{Linear quadratic Gaussian control (LQG)}
+A Kalman filter supplies $\ell_j$ [8]. The initial standard deviations are $2\mm$, $0.01\,\mathrm{m\,s^{-1}}$ and $0.05\,\mathrm A$. The assumed per-step process standard deviations are $\eta$ times $0.1\,\mu\mathrm m$, $0.001\,\mathrm{m\,s^{-1}}$ and $0.001\,\mathrm A$, respectively. The initial and process covariances are diagonal. The sensor variance is as in Table~5. These process uncertainties tune the filter. We add no random force. LQG uses clipped LQR feedback, without a claim of optimality for this nonlinear plant.
+
+\heading{Model predictive control}
+MPC uses the same filter family. At each sample it minimizes a 12-step quadratic cost under $-6\leq a_j\leq U-6$ and nominal linear dynamics, with the Riccati terminal cost. It applies only the first voltage. This experiment uses a shorter horizon than the earlier 20-step illustrative calculation in Section~6.
+
+\subsection{Selecting gains}
+Each family has 216 candidates. LQR, LQG and MPC scale $Q_{11}$ and $r$ by $q$ and $w$. Their third parameter is $\omega$ or $\eta$. We minimize the same mean loss across the tuning set. An exit costs 10. For a complete run we use
+\begin{equation}
+ \mathcal L=1_{\rm unsettled}
+ +\min(E_x/(1\mm),1)+0.5\,N_{\rm bound}/500.
+\end{equation}
+Here $N_{\rm bound}$ counts voltage holds at either limit. The weights express a preference for staying in range. We also examine an alternative rule that maximizes the number settled and breaks ties by lower mean loss. Both rules use the same tuning scenarios.
+
+\heading{Candidate grids}
+The grid for each design is a Cartesian product of three six-point sets. In SI units the PID gains are
+\[
+\begin{aligned}
+ K_p&\in\{700,775,850,950,1050,1200\},\quad K_d\in\{16,20,24,28,32,36\},\\
+ K_i&\in\{125,1000,2500,4000,6000,10000\}.
+\end{aligned}
+\]
+The remaining designs use $q\in\{1,4,16,64,128,256\}$ and $w\in\{0.25,0.5,1,2,4,8\}$. We vary $\omega$ over $\{60,100,150,200,260,320\}\,\mathrm{s^{-1}}$ for the observer or $\eta$ over $\{0.25,1,2,4,8,16\}$ for the Kalman filter.
+
+\sect{When does prediction help?}
+
+\begin{center}\DelayComparison\end{center}
+\figtext{5}{The two full-state controllers use the same feedback gain. Each point includes all evaluation scenarios at that delay, pooling the three voltage ceilings. Low exit rates need not imply high settling rates. Lines connect discrete delay settings.}
+
+\subsection{The effect changes with delay}
+At zero delay both laws produce identical traces. We split the remaining cases at the nominal boundary from Section~4. For delays of 1--5~ms, 578 of 4,563 releases settled with delayed LQR and 498 with prediction. The paired change was $-1.75$ percentage points (standard error 0.49). For 6--12~ms the counts were 0 and 397 out of 6,561, a change of $+6.05$ points (standard error 0.29).
+
+For pairs that both completed, the median of $E_{x,\rm predictor}-E_{x,\rm delayed}$ was $+0.044\mm$ at short delays and $-0.234\mm$ at longer delays. These comparisons use 4,550 and 6,021 pairs, respectively. At longer delays, 540 runs exited with delayed LQR and 241 with prediction. Excluding them from all outcomes would obscure part of the effect.
+
+\subsection{Which parameter shifts the target?}
+With all plant parameters nominal, the predictor settled in all 12,000 draws. Varying only $L_0$ gave the same count. Varying only $R$ gave 1,138 settled runs and 129 exits. Varying only $m$ gave 977 settled runs and no exits. The joint sweep gave 1,004 settled runs and 254 exits. The strong dependence on resistance and mass agrees with the equilibrium calculation in Section~7. The one-at-a-time effects need not add.
+
+\sect{Settling and exits with one sensor}
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Controller & Settled & Exits & Rate (\%) & 95\% interval (\%) & RMS (mm) & Heat (J)\\ \midrule
+\MainRows
+\bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{6}{Primary loss, 12,000 paired releases. The rate and interval refer to settling. RMS gap error and copper loss are medians over each controller's completed releases.}
+
+\medskip
+On the 10,558 releases that all four controllers completed, median RMS errors in table order were 0.808, 0.283, 0.304 and $0.304\mm$. The observer LQR settled in 156 cases where LQG failed. The reverse happened in 85 cases. The paired advantage was 0.59 percentage points (standard error 0.13) under the selected settings.
+
+\subsection{The tuning objective changes the comparison}
+\begin{center}\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Controller & Settled & Exits & Rate (\%) & RMS (mm) & Mean loss\\ \midrule
+\AlternativeRows
+\bottomrule
+\end{tabular*}
+\end{center}
+\tabtext{7}{Exploratory sensitivity check. We selected gains on the tuning set by prioritizing settling. The evaluation scenarios and outcome definitions are unchanged.}
+
+\medskip
+For PID the primary gains $(K_p,K_d,K_i)=(775,24,4000)$ gave one settled trajectory. Prioritizing settling selected $(1050,28,4000)$. This raised the count to 5,054 while exits rose from 1,442 to 3,103. The integral term allows a persistent change in bias. The other designs have no explicit integral of the gap error. A ranking by settled count alone hides a substantial trade-off.
+
+The two observer settings $(q,w,\omega)$ were $(256,8,260)$ and $(16,0.25,260)$. LQG and MPC independently selected the same $(q,w,\eta)$ under each rule, first $(256,8,4)$ and then $(64,1,8)$. Several selections reach the edges of the grid. A wider search could change the ordering.
+
+\subsection{Did constrained optimization change the voltage?}
+For the primary tuning, compare the first MPC command with clipped LQR at the same state estimate. They differed by more than $10^{-7}\,\mathrm V$ in 32,460 decisions across 1,067 releases. Grouping by voltage ceiling gives 30,520 such decisions at 8~V, 1,678 at 10~V and 262 at 12~V. Reintegrating each law on its own trajectory produced the same settling classifications in all 12,000 cases. Agreement on a binary outcome does not establish equality of the control laws.

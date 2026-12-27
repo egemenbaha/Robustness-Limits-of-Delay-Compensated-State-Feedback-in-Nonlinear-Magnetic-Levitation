@@ -19,6 +19,7 @@ jobs:
       - name: Check simulation, corner cases, charts and noise sweep
         run: |
           node --check lab.js
+          node --check study.js
           node --test
           node verification/figures.js
           node verification/preview.js
@@ -32,3 +33,11 @@ jobs:
           python -m pip install -r verification/requirements.txt
           python verification/check.py
           python verification/estimated_mpc.py
+      - name: Check stability maps, independent reference and Monte Carlo results
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+        run: |
+          python verification/stability_map.py
+          python verification/crosscheck.py
+          python verification/robustness.py

@@ -3,21 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Maglev Lab — Feedback delay in magnetic levitation</title>
-  <meta name="description" content="A reproducible, interactive study of sampled feedback, delay and state prediction in a nonlinear electromagnet model.">
+  <title>Maglev Lab — Feedback delay and robustness in magnetic levitation</title>
+  <meta name="description" content="Simulate a levitated sphere and compare four controllers under uncertain resistance, inductance, mass, feedback delay and voltage limits.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="verification/design.js"></script>
-  <script defer src="engine.js"></script>
-  <script defer src="lab.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="verification/design.js?v=3"></script>
+  <script defer src="engine.js?v=3"></script>
+  <script defer src="lab.js?v=3"></script>
+  <script defer src="verification/study-data.js?v=3"></script>
+  <script defer src="study.js?v=3"></script>
 </head>
 <body>
 <header>
   <a class="brand" href="./"><img src="icon.svg" width="31" height="32" alt="">Maglev Lab</a>
   <nav aria-label="Resources">
+    <a href="#study" id="study-link" hidden>Robustness</a>
     <a href="#method">Method</a>
     <a href="https://github.com/egemenbaha/maglev-lab" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
-    <a href="paper/MaglevLab.pdf" target="_blank" rel="noopener" class="paper"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M11.5 2v5H16 M7 10h6m-6 4h6"/></svg>Paper <span class="pdf">(PDF)</span></a>
+    <a href="paper/MaglevLab.pdf?v=3" target="_blank" rel="noopener" class="paper"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M11.5 2v5H16 M7 10h6m-6 4h6"/></svg>Paper <span class="pdf">(PDF)</span></a>
   </nav>
 </header>
 <main>
@@ -122,8 +125,54 @@
     </div>
     <div id="poles" class="chart"></div>
   </section>
+  <section id="study" class="study" aria-labelledby="study-title" hidden>
+    <div class="sectionline">
+      <h2 id="study-title"><i>5</i> Robustness under uncertainty</h2>
+      <div class="tabs" role="group" aria-label="Voltage ceiling">
+        <span>Voltage ceiling</span>
+        <button data-ceiling="all" aria-pressed="true">All</button>
+        <button data-ceiling="8" aria-pressed="false">8 V</button>
+        <button data-ceiling="10" aria-pressed="false">10 V</button>
+        <button data-ceiling="12" aria-pressed="false">12 V</button>
+      </div>
+    </div>
+    <p class="study-intro">How often does the sphere settle when the plant differs from its model? In <strong id="study-size"></strong> paired simulations, every controller used one delayed position sensor. These precomputed results are independent of the sliders above.</p>
+    <div class="study-view">
+      <div>
+        <div class="study-tools">
+          <label>Group by
+            <select id="study-axis">
+              <option value="delay">Feedback delay</option>
+              <option value="R">Coil resistance</option>
+              <option value="L0">Base inductance</option>
+              <option value="mass">Sphere mass</option>
+            </select>
+          </label>
+          <label>Tuning
+            <select id="study-tuning">
+              <option value="primary">Balanced loss</option>
+              <option value="secondary">Settling first</option>
+            </select>
+          </label>
+          <div class="study-scale">Settled by 500 ms <span>0%</span><i></i><span id="study-maximum"></span></div>
+        </div>
+        <div class="study-matrix" id="study-matrix" role="group" aria-label="Percentage of trials settled" aria-describedby="study-help"></div>
+        <p id="study-help" class="footnote">Hover, tap or use the arrow keys to inspect a group. The colour scale changes with the tuning.</p>
+      </div>
+      <div class="study-detail" aria-live="polite" aria-atomic="true">
+        <h3 id="study-selection"></h3>
+        <table aria-labelledby="study-selection">
+          <thead><tr><th scope="col">Controller</th><th scope="col">Settled</th><th scope="col">Share</th><th scope="col">Exits</th></tr></thead>
+          <tbody id="study-counts"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="study-caution"><strong>Reading the results.</strong> Settling requires the final 50 ms within 10 ± 0.05 mm. Balanced loss weighs settling, exits, gap error and time at the voltage limits. Settling first maximizes the number of settled training cases. Across the full test set, that choice increased both PID settling and model exits.</p>
+    <p class="note">Each release starts 1 mm below the target with 25 µm position noise (standard deviation). Resistance, base inductance and mass vary independently and uniformly by ±10%. Each integer delay from 0 to 12 ms is equally likely, as is each voltage ceiling. Exits from the 1–20 mm model range count as failures.</p>
+    <p class="footnote"><a href="https://github.com/egemenbaha/maglev-lab/blob/main/verification/robustness.md">Reproduce the study ↗</a> &nbsp; · &nbsp; <a href="paper/MaglevLab.pdf?v=3">Read the paper (PDF) ↗</a></p>
+  </section>
   <section id="method" class="method">
-    <h2><i>5</i> Model and assumptions</h2>
+    <h2><i id="method-number">5</i> Model and assumptions</h2>
     <p>The distance <em>x</em> increases downward. Gravity pulls the sphere down, while the electromagnet attracts it upward. The coil inductance changes with the gap.</p>
     <div class="equations"><span>mẍ = mg − ki²/x²</span><span>u = Ri + d(Li)/dt</span><span>L(x) = L₀ + 2k/x</span></div>
     <details><summary>What is measured?</summary><p>The model starts at rest with a 10 mm target, 1 A current and 6 V equilibrium bias. The initial displacement shifts the ball at release. A positive offset places it farther from the magnet. Every 1 ms the controller receives a delayed reading. Until the first reading arrives, it applies 6 V.</p><p>Noise sets the nominal standard deviation of simulated Gaussian position errors in micrometres. The simulation uses seed 42 for every controller. Both LQR variants also receive exact delayed velocity and current. PID uses position alone. The plots show the underlying state.</p></details>

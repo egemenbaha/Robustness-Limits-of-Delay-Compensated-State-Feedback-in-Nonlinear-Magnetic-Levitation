@@ -2,9 +2,19 @@
 
 **How much feedback delay can a suspended steel sphere tolerate?** At a sampling rate of 1 kHz, one extra sample changes the local stability of a particular regulator. This interactive experiment connects that change to the motion of the sphere.
 
-[**Open the experiment**](https://egemenbaha.github.io/maglev-lab/) · [Read the paper (PDF, 8 pages)](https://egemenbaha.github.io/maglev-lab/paper/MaglevLab.pdf) · [LaTeX source](paper/) · [Numerical verification](https://github.com/egemenbaha/maglev-lab/actions/workflows/verify.yml)
+[**Open the experiment**](https://egemenbaha.github.io/maglev-lab/) · [Read the paper (PDF, 15 pages)](https://egemenbaha.github.io/maglev-lab/paper/MaglevLab.pdf?v=3) · [LaTeX source](paper/) · [Numerical verification](https://github.com/egemenbaha/maglev-lab/actions/workflows/verify.yml)
 
 ![The gap oscillates with delayed state feedback. Replaying the applied voltages lets the same gain recover the 10 mm target.](paper/response.svg)
+
+## Robustness under uncertainty
+
+**A locally stable sphere can settle at the wrong gap.** At 6 ms the predictor stabilizes every one of 2,205 linearizations in a ±10% parameter grid. Only 160 equilibria meet the ±0.05 mm tolerance. The [analytic derivation and stability maps](verification/stability.md) explain why resistance and mass move the target while base inductance affects the dynamics.
+
+In 12,000 independent simulated releases, both full-state controllers receive the same sensor errors, delays and drive limits. With the nominal gain fixed, replay changes the settling rate by **−1.75 percentage points at 1–5 ms** and **+6.05 points at 6–12 ms**. This depends on the specified distribution of plant and sensor errors.
+
+[Explore the four position-only controllers](https://egemenbaha.github.io/maglev-lab/?v=3#study) · [Study protocol and CSV export](verification/robustness.md) · [Numerical summary](verification/summary.json)
+
+The position-only experiment evaluates PID, observer LQR, LQG and MPC with 216 configurations per family and a separate tuning set. Switch between the two tuning objectives to see how more frequent settling can coincide with more exits from the model range. These are simulation results. No hardware experiment was performed.
 
 ## Try the experiment
 
@@ -14,7 +24,7 @@
 
 The apparatus is schematic. The browser computes all four responses locally and replays the motion at one tenth speed. Click the legend to show or hide curves. The selected controller determines the sphere motion, cursor and readout.
 
-## Main result
+## Nominal release
 
 Simulated 50 g sphere, 10 mm target, 11 mm initial gap, 1 A initial current, 0–12 V drive, no sensor noise. The controller holds each voltage for 1 ms. The nonlinear model is integrated with a 0.25 ms step.
 
@@ -48,7 +58,7 @@ The [force balance study](verification/experiment.md) uses two published bench r
 
 ## Reproduce the study
 
-Open `index.html` directly in a modern browser. No installation or external service is needed. For the computational checks, use Node.js 22 or newer and Python 3.13.
+Open `index.html` directly in a modern browser. No installation or external service is needed. For the computational checks, use Node.js 22 or newer and Python 3.13. The robustness experiment also requires a C++17 compiler on Linux or macOS.
 
 ```sh
 git clone https://github.com/egemenbaha/maglev-lab.git
@@ -63,8 +73,11 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r verification/requirements.txt
 .venv/bin/python verification/check.py
 .venv/bin/python verification/estimated_mpc.py --trials 100
+.venv/bin/python verification/stability_map.py
+.venv/bin/python verification/crosscheck.py
+.venv/bin/python verification/robustness.py
 ```
 
 The [noise sweep](verification/sensitivity.js) uses 100 paired seeds, three controllers and four levels. The estimated MPC script runs a separate experiment. CI uses ten seeds for that longer check. The [recording instructions](verification/experiment.md) describe how to run the empirical test with the authors' original files. The raw recordings are excluded.
 
-The [paper directory](paper/) includes the compiled PDF, all four LaTeX files and compilation instructions.
+The [paper directory](paper/) includes the compiled PDF, all seven LaTeX files and compilation instructions.

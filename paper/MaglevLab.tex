@@ -3,10 +3,12 @@
 \newcommand{\ArticleAuthor}{Egemen Baha BARUTCU}
 \author{\ArticleAuthor}
 \input{layout.tex}
+\input{stability.tex}
+\input{outcomes.tex}
 \begin{document}
 \thispagestyle{plain}
 \begin{center}
-{\LARGE\bfseries Feedback delay and state prediction\\[3pt] in magnetic levitation\par}
+{\fontsize{17}{21}\selectfont\bfseries Robustness limits of delay-compensated\\[3pt] state feedback in nonlinear magnetic levitation\par}
 \vspace{10pt}
 {\large\ArticleAuthor}\\[4pt]
 {\small\href{\repo}{Maglev Lab} \quad $\cdot$ \quad Numerical study \quad $\cdot$ \quad 27 December 2026}\\[6pt]
@@ -14,7 +16,7 @@
 \end{center}
 
 \begin{abstract}
-A controller can destabilize a suspended sphere by responding to an earlier position. We study this effect in a nonlinear model sampled at 1~kHz. We keep the feedback gain fixed and increase the delay in steps of one sample. Between five and six samples the dominant pole magnitude rises from 0.99447 to 1.01449. In a release from rest 1~mm below the target, the delayed regulator fails to settle within 500~ms at the longer delay. Advancing the delayed state with the known voltage history restores settling in 75~ms. A second numerical solver checks these trajectories. Two published recordings from a separate apparatus yield disjoint ranges of the force coefficient needed to balance the measured motion. This comparison tests the force model. The controller results remain numerical.
+When does prediction improve the position of a levitated sphere? We vary coil resistance, base inductance and mass by up to 10\% in a nonlinear model sampled at 1~kHz. At a delay of 6~ms, all 2,205 sampled plants have a locally stable equilibrium under prediction, but only 160 equilibria fall within $0.05\mm$ of the target. In 12,000 paired simulations, prediction changes the settling rate by $-1.75$ percentage points at delays of 1--5~ms and $+6.05$ points at 6--12~ms. A separate comparison with a single position sensor shows how gain selection trades more settled releases for more exits from the model range. These results apply to the stated numerical experiments.
 \end{abstract}
 
 \section{Why does one sample matter?}
@@ -24,10 +26,12 @@ An electromagnet above a steel sphere can balance its weight. Suppose the sphere
 \figtext{1}{The gap $x$ increases downward. The magnet attracts the sphere with force of magnitude $F_m$. At sample $n$ the controller receives a measurement $y_{n-d}$ taken $d$ sampling intervals earlier. The drawing is schematic.}
 
 \medskip
-We ask when the equilibrium loses local stability and whether the voltages applied since the last available measurement help recover it. The first question concerns small perturbations near the operating point. The second requires simulating a finite displacement with a voltage limit. We treat them separately.
+We separate three questions. Do small disturbances decay? Does the equilibrium lie near the target? Does a finite release settle before the deadline? A controller can satisfy the first condition and fail the other two.
+
+Earlier experiments examined prediction under network delays [4] and nonlinear predictive control on a levitation plant [5]. Here we ask when a controller that replays past voltages can tolerate errors in the model used for that replay.
 
 \heading{Reading guide}
-Section~2 develops the physics from a force balance. Readers who want to start with the experiment can turn to Figure~3 on page~5 and repeat the calculation on page~8. Sections~3 and 4 explain the feedback law and the stability test.
+Sections~2--6 build the nominal experiment. Sections~7 and 8 derive the shifted equilibrium and map its stability. Sections~9--12 compare controllers under uncertainty. Section~13 gives a worked check and reproduction instructions.
 
 \sect{Electromechanical model}
 
@@ -47,7 +51,7 @@ Sampling interval & $h$ & $1.00\ms$\\
 Nominal drive limits & $[0,U]$ & $[0,12]\,\mathrm V$\\ \bottomrule
 \end{tabular*}
 \end{center}
-\tabtext{1}{Simulation parameters. Section~7 uses the constants of a separate laboratory apparatus.}
+\tabtext{1}{Simulation parameters. Appendix~A uses published measurements from a separate apparatus.}
 
 \subsection{Force and voltage}
 Assume the magnetic material responds linearly at each fixed gap. The inductance $L$ changes with position. Following the magnetic coenergy method [1], take
@@ -203,9 +207,36 @@ A second implementation evolves the flux linkage $\lambda=L(x)i$ using $\dot\lam
 \end{equation}
 In nine noiseless cases the largest sampled gap difference between the two implementations was below $10^{-6}\mm$. We also checked the Jacobian by finite differences, the integrated energy balance and all 31 delay radii. These tests establish numerical consistency within the stated model.
 
+\input{robustness.tex}
+
+\sect{Discussion and reproducibility}
+
+Kim, Ji and Ambike [4] used prediction to address network delays and packet loss in a levitation experiment. Novotný, Dušek and Honc [5] implemented nonlinear MPC on a laboratory plant. Here the delay is known and fixed within each run. Our MPC uses linear predictions of a nonlinear simulation. The contribution is a reproducible comparison of stability, offset and transient performance under the same parameter errors.
+
+\subsection{Why the nominal result changes}
+At 6~ms, prediction reduces nominal RMS error from 0.545947 to $0.265065\mm$, a decrease of $51.45\%$. Replay advances the estimate using the nominal circuit. A resistance error affects each step of that calculation. The resulting equilibrium can shift away from the target even when every pole lies inside the unit circle. This explains why the nominal result alone gives little information about the fraction of uncertain releases that settle.
+
+With the Riccati terminal cost, the unconstrained MPC solution has the LQR first move. When the entire unconstrained plan respects the voltage limits, it also solves the constrained problem. Future constraints can change today's command. Earlier work [9] analyzes related conditions for saturated feedback. Section~12 reports empirical agreement on settling only.
+
+\subsection{Checks and limitations}
+For 24 diagnostic runs, an independent implementation used flux linkage, adaptive DOP853 integration and bounded least squares for MPC. The maximum gap difference was below $10^{-7}\mm$. Halving the integration step to 0.125~ms in all primary comparisons left every exit and settling classification unchanged. The largest change in RMS among completed traces was below $6\times10^{-6}\mm$.
+
+We omit magnetic saturation, hysteresis, current limits, thermal drift and contact. The model ends at its gap limits. No timing benchmark or experiment on a physical controller was performed. Appendix~A examines published data for a different apparatus.
+
+\subsection{Repeat the release}
+Open the \href{\lab}{interactive experiment}. Choose the nominal voltage limit, zero noise and a $+1\mm$ offset. Change the delay from 5 to 6~ms. Compare LQR with the predictor, then export the samples. The column \texttt{gap\_mm} contains the underlying gap.
+
+\heading{Worked check}
+The first measurement at 6~ms describes the release state, with a gap error of $0.001\,\mathrm m$ and zero velocity and current deviations. The unmodified LQR therefore requests $6-(-4869.98847)(0.001)=10.870\,\mathrm V$. Find this voltage in the exported row at 6~ms. At that time the actual gap has already reached $11.031\mm$. Equation~(\ref{eq:predict}) explains how the predictor uses the intervening six holds.
+
+
+\heading{Reproduction}
+The \href{\repo/blob/main/verification/stability.md}{grid calculation} and \href{\repo/blob/main/verification/robustness.md}{simulation protocol} include executable checks, gain grids and CSV export instructions. The \href{\lab\#study}{interactive results} show both tuning rules.
+
+\appendix
 \sect{A force balance test on published recordings}
 
-Guerrero, González-Olvera and Ortiz-Cervantes [4,5] provide two recordings from a separate magnetic levitation apparatus. Its controller, mass and coil differ from the simulation. We use measured current and gap to examine a narrower question. Does the nominal inverse-square force law for that apparatus account for the observed vertical acceleration?
+Guerrero, González-Olvera and Ortiz-Cervantes [10,11] provide two recordings from a separate magnetic levitation apparatus. Its controller, mass and coil differ from the simulation. We use measured current and gap to examine a narrower question. Does the nominal inverse-square force law for that apparatus account for the observed vertical acceleration?
 
 Their initialization file specifies $m_b=0.068\,\mathrm{kg}$, $g_b=9.79\acc$ and $C=K_m/2=4.25\times10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$. We interpret the recorded position as a downward gap in metres, with time in seconds and current in amperes. We use the measurements from rows 1, 2 and 4 of each recording.
 
@@ -230,37 +261,34 @@ Steps & 20--263 & 243 & $-2.261$ & 2.293\\
 \bottomrule
 \end{tabular*}
 \end{center}
-\tabtext{4}{Acceleration residuals in $\mathrm{m\,s^{-2}}$. Increasing the trim to 25~s gives means of $+1.431$ and $-2.269\acc$, respectively.}
+\tabtext{8}{Acceleration residuals in $\mathrm{m\,s^{-2}}$. Increasing the trim to 25~s gives means of $+1.431$ and $-2.269\acc$, respectively.}
 
 \medskip
-The signs depend on the assumed force coefficient. Using the alternative $K_m=6.5308\times10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$ listed in a comment in [5] gives means of $+3.370$ and $+0.531\acc$. We keep both sensor scales fixed. This test cannot determine which calibration is correct.
+The signs depend on the assumed force coefficient. Using the alternative $K_m=6.5308\times10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$ listed in a comment in [11] gives means of $+3.370$ and $+0.531\acc$. We keep both sensor scales fixed. This test cannot determine which calibration is correct.
 
 \heading{A diagnostic}
 The coefficient required for balance in each window is $C_w=m_b(g_b-A_w)/Q_w$. In units of $10^{-5}\,\mathrm{N\,m^2\,A^{-2}}$, its range is 4.690--5.232 for the sinusoid and 3.267--3.624 for the steps. The ranges do not overlap. Sensor offsets and omitted forces could affect them. Averaging suppresses fast dynamics. Neither recording tests our controller on hardware.
 
-\sect{Discussion and reproducibility}
-
-Increasing the delay from 5 to 6~ms destabilizes the local dynamics of the original LQR. At 6~ms the predictor reduces the RMS gap error by $51.45\%$ for the nominal release, from 0.545947 to $0.265065\mm$. This result depends on the delay, the voltage history and the accuracy of the model.
-
-A small error in resistance matters. With the controller unchanged, raising only the simulated coil resistance from 6 to $6.06\,\Omega$ gives a gap of $10.0574\mm$ at 500~ms. This agrees with the shifted equilibrium and lies outside the $0.05\mm$ tolerance. A steady offset alone does not imply instability.
-
-The model omits magnetic saturation, hysteresis, current limits, heating and contact. Integration stops at the first substep outside the open interval from 1 to 20~mm.
-
-\subsection{Repeat the release}
-Open the \href{\lab}{interactive experiment}. Choose the nominal voltage limit, zero noise and a $+1\mm$ offset. Change the delay from 5 to 6~ms. Compare LQR with the predictor, then export the samples. The column \texttt{gap\_mm} contains the underlying gap.
-
-\heading{Worked check}
-The first measurement at 6~ms describes the release state, with a gap error of $0.001\,\mathrm m$ and zero velocity and current deviations. The unmodified LQR therefore requests $6-(-4869.98847)(0.001)=10.870\,\mathrm V$. Find this voltage in the exported row at 6~ms. At that time the actual gap has already reached $11.031\mm$. Equation~(\ref{eq:predict}) explains how the predictor uses the intervening six holds.
-
-\heading{Reproduction files}
-The \href{\repo}{repository} includes the \href{\repo/blob/main/verification/check.py}{solver and resistance checks}, \href{\repo/blob/main/verification/estimated_mpc.md}{position-only comparisons}, noise sweep and \href{\repo/blob/main/verification/experiment.md}{protocol for the data in~[5]}.
-
+\clearpage
 \section*{References}
 \begingroup\small\setlength{\parskip}{4pt}
 \biblioline{1}{H. H. Woodson and J. R. Melcher. \href{https://ocw.mit.edu/ans7870/resources/woodson/textbook/emd_part1.pdf}{\textit{Electromechanical Dynamics}}, Part I, Chapters 3 and 5. Wiley, 1968. MIT OpenCourseWare edition.}
 \biblioline{2}{K. J. Åström and R. M. Murray. \href{https://press.princeton.edu/books/hardcover/9780691193984/feedback-systems}{\textit{Feedback Systems: An Introduction for Scientists and Engineers}}. Second edition, Princeton University Press, 2021.}
 \biblioline{3}{SciPy developers. \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_discrete_are.html}{Discrete algebraic Riccati equation}, \texttt{scipy.linalg.solve\_discrete\_are}. SciPy 1.18.0.}
-\biblioline{4}{C. Guerrero, M. A. González-Olvera and C. M. Ortiz-Cervantes. \href{https://doi.org/10.1109/TLA.2026.11488418}{Integral Action and Reduced-Order Observer-Based Control for a Magnetic Levitation System}. \textit{IEEE Latin America Transactions} \textbf{24}(5), 529--537 (2026).}
-\biblioline{5}{C. Guerrero, M. A. González-Olvera and C. M. Ortiz-Cervantes. \href{https://github.com/drxuno/IEEELatAm2026MagLev/tree/e9e2e4ac27d791744803e10c6aeb247f3c99007b}{Experimental recordings and initialization code}. GitHub, revision \texttt{e9e2e4a}.}
+\biblioline{4}{W.-J. Kim, K. Ji and A. Ambike. \href{https://doi.org/10.1115/1.2232692}{Networked Real-Time Control Strategy Dealing With Stochastic Time Delays and Packet Losses}. \textit{Journal of Dynamic Systems, Measurement, and Control} \textbf{128}, 681--685 (2006).}
+\biblioline{5}{A. Novotný, F. Dušek and D. Honc. \href{https://doi.org/10.1007/s40435-025-01878-1}{Implementation of nonlinear model predictive control of magnetic levitation laboratory plant}. \textit{International Journal of Dynamics and Control} \textbf{13}, 368 (2025).}
+\biblioline{6}{T. P. Morris, I. R. White and M. J. Crowther. \href{https://doi.org/10.1002/sim.8086}{Using simulation studies to evaluate statistical methods}. \textit{Statistics in Medicine} \textbf{38}, 2074--2102 (2019).}
+\biblioline{7}{E. B. Wilson. \href{https://doi.org/10.1080/01621459.1927.10502953}{Probable inference, the law of succession, and statistical inference}. \textit{Journal of the American Statistical Association} \textbf{22}, 209--212 (1927).}
+\biblioline{8}{S. Boyd. \href{https://ee363.stanford.edu/archive/lectures/lqg.pdf}{Linear quadratic stochastic control with partial state observation}. Stanford University, EE363, Lecture 10.}
+\biblioline{9}{O. Marjanovic, B. Lennox, P. Goulding and D. Sandoz. \href{https://doi.org/10.1016/S0167-6911(02)00151-2}{Minimising conservatism in infinite-horizon LQR control}. \textit{Systems \& Control Letters} \textbf{46}, 271--279 (2002).}
+\biblioline{10}{C. Guerrero, M. A. González-Olvera and C. M. Ortiz-Cervantes. \href{https://doi.org/10.1109/TLA.2026.11488418}{Integral Action and Reduced-Order Observer-Based Control for a Magnetic Levitation System}. \textit{IEEE Latin America Transactions} \textbf{24}(5), 529--537 (2026).}
+\biblioline{11}{C. Guerrero, M. A. González-Olvera and C. M. Ortiz-Cervantes. \href{https://github.com/drxuno/IEEELatAm2026MagLev/tree/e9e2e4ac27d791744803e10c6aeb247f3c99007b}{Experimental recordings and initialization code}. GitHub, revision \texttt{e9e2e4a}.}
 \endgroup
+
+\section*{Computational materials}
+The \href{\repo}{Maglev Lab repository} contains the interactive simulation, the compiled paper and its \LaTeX{} sources. The \href{\repo/blob/main/verification/summary.json}{numerical summary} records the selected gains and paired estimates. The \href{\repo/blob/main/verification/experiment.md}{recording notes} identify the original files and their processing steps. The external recordings remain with their authors [11].
+
+\heading{Use of generative AI}
+OpenAI Codex assisted with study design, implementation, numerical checks, literature searches, drafting and typesetting. All reported simulation results are computed by the accompanying programs. The cross-checks compare numerical implementations and do not constitute independent peer review.
+
 \end{document}
