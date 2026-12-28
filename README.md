@@ -1,5 +1,8 @@
 # Robustness Limits of Delay-Compensated State Feedback in Nonlinear Magnetic Levitation
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/egemenbaha/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/blob/main/colab/01_MaglevLab.ipynb)  
+Reproduce the 57,330-case stability sweep on a CPU. [Notebook and validation](colab/)
+
 **How much feedback delay can a suspended steel sphere tolerate?** Maglev Lab simulates the sphere at a sampling rate of 1 kHz. A single extra sample of delay can destabilize the nominal regulator. The interactive experiment shows how that change affects the motion of the sphere.
 
 [**Open the experiment**](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/) · [Read the paper (PDF, 15 pages)](https://egemenbaha.github.io/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/paper/MaglevLab.pdf?v=3) · [LaTeX source](paper/) · [Numerical verification](https://github.com/egemenbaha/Robustness-Limits-of-Delay-Compensated-State-Feedback-in-Nonlinear-Magnetic-Levitation/actions/workflows/verify.yml)

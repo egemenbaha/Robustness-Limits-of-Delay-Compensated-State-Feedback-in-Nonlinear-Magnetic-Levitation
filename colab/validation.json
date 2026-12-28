@@ -1,0 +1,103 @@
+{
+  "project": "Maglev Lab",
+  "notebook": "01_MaglevLab.ipynb",
+  "notebook_sha256": "d88a21f4a5d76b93f9e6df4374f30800d612278414cdcfbd70779339b73583ba",
+  "isolated_local_run": {
+    "environment": {
+      "python": "3.14.6",
+      "machine": "arm64",
+      "runtime": "local",
+      "started_utc": "2026-12-28T17:06:56.765222+00:00",
+      "versions": {
+        "numpy": "2.4.6",
+        "scipy": "1.18.0",
+        "matplotlib": "3.11.0"
+      }
+    },
+    "projects": {
+      "MaglevLab": {
+        "checks": "PASS",
+        "elapsed_s": 1.25663,
+        "source_sha256_at_build": "2092417f3eee0eded27fab30eb402b8dea95097e94285bb6378bd5136a12d4da",
+        "metrics": {
+          "source_commit": "8e0991f67de36ceca570b6cd68ff907fe5785ad0",
+          "grid_cases": 57330,
+          "nominal_delayed_rho_5ms": 0.9944680738422341,
+          "nominal_delayed_rho_6ms": 1.0144928367211494,
+          "predictor_stable_6ms": 2205,
+          "predictor_stable_and_accurate_6ms": 160,
+          "delayed_stable_6ms": 6,
+          "closest_radius": 1.0000001108039778,
+          "max_abs_radius_error_across_two_checks": 1.9360013592262248e-10,
+          "sweep_seconds": 0.42953408299945295
+        }
+      }
+    }
+  },
+  "previous_colab_run": {
+    "environment": {
+      "python": "3.13.18",
+      "machine": "x86_64",
+      "runtime": "Colab",
+      "started_utc": "2026-12-28T17:00:15.371659+00:00",
+      "versions": {
+        "numpy": "2.4.6",
+        "scipy": "1.16.3",
+        "matplotlib": "3.10.0"
+      }
+    },
+    "projects": {
+      "MaglevLab": {
+        "checks": "PASS",
+        "elapsed_s": 3.65134,
+        "source_sha256_at_build": "2092417f3eee0eded27fab30eb402b8dea95097e94285bb6378bd5136a12d4da",
+        "metrics": {
+          "source_commit": "8e0991f67de36ceca570b6cd68ff907fe5785ad0",
+          "grid_cases": 57330,
+          "nominal_delayed_rho_5ms": 0.9944680738422349,
+          "nominal_delayed_rho_6ms": 1.0144928367211503,
+          "predictor_stable_6ms": 2205,
+          "predictor_stable_and_accurate_6ms": 160,
+          "delayed_stable_6ms": 6,
+          "closest_radius": 1.0000001108039793,
+          "max_abs_radius_error_across_two_checks": 1.7504664384659918e-10,
+          "sweep_seconds": 2.0852593559999946
+        }
+      }
+    }
+  },
+  "provenance": "The Colab record is the project section of the 28 December 2026 combined CPU run. The local record is from a fresh isolated process.",
+  "same_build_id": true,
+  "cross_runtime_checks": [
+    {
+      "field": "grid_cases",
+      "max_absolute_difference": 0,
+      "absolute_tolerance": 0
+    },
+    {
+      "field": "predictor_stable_6ms",
+      "max_absolute_difference": 0,
+      "absolute_tolerance": 0
+    },
+    {
+      "field": "predictor_stable_and_accurate_6ms",
+      "max_absolute_difference": 0,
+      "absolute_tolerance": 0
+    },
+    {
+      "field": "delayed_stable_6ms",
+      "max_absolute_difference": 0,
+      "absolute_tolerance": 0
+    },
+    {
+      "field": "nominal_delayed_rho_5ms",
+      "max_absolute_difference": 7.771561172376096e-16,
+      "absolute_tolerance": 1e-10
+    },
+    {
+      "field": "nominal_delayed_rho_6ms",
+      "max_absolute_difference": 8.881784197001252e-16,
+      "absolute_tolerance": 1e-10
+    }
+  ]
+}
